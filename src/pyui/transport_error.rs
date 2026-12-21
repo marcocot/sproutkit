@@ -1,4 +1,5 @@
 /// Why a command could not be delivered to `PyUI`.
+#[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum TransportError {

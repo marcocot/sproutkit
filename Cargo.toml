@@ -12,6 +12,9 @@ keywords = ["spruceos", "handheld", "retro", "pyui", "embedded"]
 categories = ["embedded", "gui", "os::linux-apis"]
 exclude = [".github", "release-plz.toml", "deny.toml"]
 
+[package.metadata.docs.rs]
+rustdoc-args = ["--cfg", "docsrs"]
+
 [workspace]
 members = [".", "example-app"]
 

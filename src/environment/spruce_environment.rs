@@ -85,6 +85,7 @@ impl SpruceEnvironment {
 
     /// Returns a screen that talks to `PyUI` on the exported port.
     #[cfg(target_os = "linux")]
+    #[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
     #[must_use]
     pub fn screen(&self) -> Screen {
         Screen::new(MessageSocket::new(self.message_port))
@@ -98,6 +99,7 @@ impl SpruceEnvironment {
     ///
     /// Returns [`InputError::Open`] when the device cannot be opened.
     #[cfg(target_os = "linux")]
+    #[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
     pub fn prompt(&self) -> Result<Prompt<EventDevice>, InputError> {
         Prompt::new(
             EventDevice::open(&self.event_path)?,

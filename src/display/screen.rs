@@ -19,6 +19,7 @@ const TEXT_Y_PERCENT: u8 = 75;
 /// screen.exit_app()?;
 /// # Ok::<(), sproutkit::TransportError>(())
 /// ```
+#[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
 #[derive(Debug, Clone)]
 pub struct Screen {
     socket: MessageSocket,

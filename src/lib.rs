@@ -35,6 +35,8 @@
 //! # fn main() {}
 //! ```
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 mod awake;
 mod environment;
 mod input;

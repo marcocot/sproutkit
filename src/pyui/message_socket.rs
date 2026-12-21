@@ -13,6 +13,7 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_millis(500);
 const SHORTEST_TIMEOUT: Duration = Duration::from_millis(1);
 
 /// Sends commands to `PyUI`'s message socket, one connection per command.
+#[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
 #[derive(Debug, Clone)]
 pub struct MessageSocket {
     port: u16,

@@ -9,6 +9,7 @@ use super::input_event_record::{RECORD_SIZE, decode};
 use super::{InputError, KeyPress, KeySource};
 
 /// A Linux evdev device read on a background thread.
+#[cfg_attr(docsrs, doc(cfg(target_os = "linux")))]
 #[derive(Debug)]
 pub struct EventDevice {
     presses: Receiver<KeyPress>,
