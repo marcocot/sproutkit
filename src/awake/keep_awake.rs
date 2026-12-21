@@ -9,13 +9,16 @@ const DEFAULT_SDCARD: &str = "/mnt/SDCARD";
 /// spruce turns the device off after a while without button presses. A long
 /// download has no button presses, so hold a `KeepAwake` for as long as the
 /// work runs. It asks spruce's `long_task.sh` to skip the idle shutdown, and
-/// releases the hold when it is dropped, including during a panic.
+/// releases the hold when it is dropped. A panic drops it too, unless the
+/// binary is built with `panic = "abort"`.
 ///
 /// The hold is one shared flag, not a counter. Do not nest two guards: the
 /// first one dropped releases both.
 ///
-/// A crash cannot leave the device awake forever, because spruce clears the
-/// flag between apps.
+/// If the app dies without releasing the hold, spruce clears it when the
+/// next app starts from the menu. An app that `PyUI` runs itself
+/// (`"launchInPyUI": true`) leaves it set until `PyUI` next exits, or until a
+/// reboot.
 ///
 /// ```no_run
 /// use sproutkit::KeepAwake;
@@ -36,7 +39,8 @@ impl KeepAwake {
     /// Starts the hold. `name` is only written to spruce's log.
     ///
     /// The script is `spruce/scripts/long_task.sh` under `SPROUTKIT_SDCARD`,
-    /// or under `/mnt/SDCARD` when that variable is unset or empty.
+    /// or under `/mnt/SDCARD` when that variable is unset or empty. The
+    /// variable is meant for tests: spruce's own scripts assume `/mnt/SDCARD`.
     ///
     /// # Errors
     ///
