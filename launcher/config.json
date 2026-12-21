@@ -1,0 +1,7 @@
+{
+  "label": "My App",
+  "icon": "icon.png",
+  "launch": "launch.sh",
+  "description": "A short description of what this app does",
+  "hideInSimpleMode": false
+}
