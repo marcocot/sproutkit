@@ -11,7 +11,10 @@ mod display;
 #[cfg(target_os = "linux")]
 mod pyui;
 
-pub use input::{KeyCode, KeyPress, KeySet};
+pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeySet, KeySource, Prompt};
+
+#[cfg(target_os = "linux")]
+pub use input::EventDevice;
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]

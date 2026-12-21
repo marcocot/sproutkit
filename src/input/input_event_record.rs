@@ -2,9 +2,9 @@ use super::{KeyCode, KeyPress};
 
 const EV_KEY: u16 = 1;
 const TIMEVAL_SIZE: usize = 2 * size_of::<usize>();
-const RECORD_SIZE: usize = TIMEVAL_SIZE + 8;
+pub(crate) const RECORD_SIZE: usize = TIMEVAL_SIZE + 8;
 
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) fn decode(bytes: &[u8]) -> Option<KeyPress> {
     if bytes.len() < RECORD_SIZE {
         return None;
