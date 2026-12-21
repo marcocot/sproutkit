@@ -17,9 +17,13 @@ pub struct EventDevice {
 impl EventDevice {
     /// Opens the device at `path` and starts reading key events.
     ///
+    /// The reader thread and the open device stay until the next key event
+    /// after this value is dropped, so open one device and keep it.
+    ///
     /// # Errors
     ///
-    /// Returns [`InputError::Open`] when the device cannot be opened.
+    /// Returns [`InputError::Open`] when the device cannot be opened or its
+    /// reader thread cannot be started.
     pub fn open(path: &Path) -> Result<Self, InputError> {
         let mut file = File::open(path).map_err(|source| InputError::Open {
             path: path.to_path_buf(),
@@ -28,16 +32,22 @@ impl EventDevice {
         let (sender, presses) = mpsc::channel();
         // Detached: a blocking read on an input device cannot be interrupted,
         // so the thread ends with the process or when the device goes away.
-        thread::spawn(move || {
-            let mut record = [0_u8; RECORD_SIZE];
-            while file.read_exact(&mut record).is_ok() {
-                if let Some(press) = decode(&record) {
-                    if sender.send(press).is_err() {
-                        break;
+        thread::Builder::new()
+            .name("sproutkit-input".into())
+            .spawn(move || {
+                let mut record = [0_u8; RECORD_SIZE];
+                while file.read_exact(&mut record).is_ok() {
+                    if let Some(press) = decode(&record) {
+                        if sender.send(press).is_err() {
+                            break;
+                        }
                     }
                 }
-            }
-        });
+            })
+            .map_err(|source| InputError::Open {
+                path: path.to_path_buf(),
+                source,
+            })?;
         Ok(Self { presses })
     }
 }

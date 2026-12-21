@@ -92,6 +92,8 @@ impl SpruceEnvironment {
 
     /// Opens the input device and returns a prompt over the exported keys.
     ///
+    /// Each call opens the device again, so create one prompt and reuse it.
+    ///
     /// # Errors
     ///
     /// Returns [`InputError::Open`] when the device cannot be opened.
