@@ -22,6 +22,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 cp example-app/app/config.json example-app/app/icon.png "$OUT/"
 sed "s/^APP_BINARY=\"\"\$/APP_BINARY=$BINARY/" launcher/launch.sh >"$OUT/launch.sh"
+grep -q "^APP_BINARY=$BINARY\$" "$OUT/launch.sh" || {
+    echo "build-app.sh: launcher/launch.sh has no empty APP_BINARY line to fill in" >&2
+    exit 1
+}
 cp "target/$TARGET/release/$BINARY" "$OUT/$BINARY"
 chmod +x "$OUT/launch.sh" "$OUT/$BINARY"
 

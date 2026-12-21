@@ -1,6 +1,6 @@
 # Hello Sprout
 
-Hello Sprout is a small spruceOS app written with sproutkit. It shows a splash screen, asks whether to count to 20, counts on a progress bar, and waits for you to press A. This guide takes you from the source to the app running on a handheld.
+Hello Sprout is a small spruceOS app written with sproutkit. It shows a splash screen, asks whether to count to 20 (A for yes, B for no), counts on a progress bar, and waits for you to press A before it exits. This guide takes you from the source to the app running on a handheld.
 
 The steps were written for spruce 4.7.0 and a TrimUI Smart Pro S. For another device, only the build target changes.
 
@@ -50,7 +50,7 @@ spruce lists every folder in `App/` on the SD card. Put `HelloSprout` there.
    scp -O -r target/app/HelloSprout spruce@<handheld-ip>:/mnt/SDCARD/App/
    ```
 
-   The password is `happygaming`, the default for every spruce install. Change it if you leave SSH on, since anyone on your network can use the default.
+   The password is `happygaming`, the default for every spruce install. spruce's documentation gives no way to change it, so turn "Enable SSH" off again when you are done. Anyone on your network can use the default while it is on.
 
 `scp -O` is needed because spruce's SSH server has no SFTP support, and recent `scp` versions use SFTP unless you ask for the old protocol.
 
@@ -65,7 +65,7 @@ Open the Apps menu and pick "Hello Sprout". You should see:
 
 ## When it doesn't start
 
-spruce writes a log to `/mnt/SDCARD/Saves/spruce/spruce.log` on the card. Look for the line that starts with `Running:`, then at what follows. If the app never appears in the menu, check that the folder is `App/HelloSprout` and that `config.json` is inside it.
+spruce writes a log to `/mnt/SDCARD/Saves/spruce/spruce.log` on the card. Look at the end of the log. spruce writes a `Running:` line with the command when it starts the app, and the lines after it show what happened. If the app never appears in the menu, check that the folder is `App/HelloSprout` and that `config.json` is inside it.
 
 To see what the app prints on stderr, turn on SSH as above, log in with `ssh spruce@<handheld-ip>`, and run the launcher by hand:
 
@@ -84,7 +84,7 @@ If you run `hello-sprout` over SSH without the launcher, it exits with status 2 
 
 ## Make your own app
 
-1. Copy `example-app/` into your own project, or start a new crate that depends on `sproutkit`.
+1. Copy `example-app/` out of this repository, or start a new crate. In its `Cargo.toml`, replace `sproutkit = { path = ".." }` with the published crate, `sproutkit = "0.1"`.
 2. Rename the crate in its `Cargo.toml`.
 3. Change `BINARY` and `APP` in `build-app.sh`. The script writes the binary's name into `APP_BINARY` in `launch.sh`.
 4. Replace `icon.png` and edit `label` and `description` in `config.json`.
