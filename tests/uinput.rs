@@ -4,7 +4,8 @@
 #![cfg(target_os = "linux")]
 
 use std::path::PathBuf;
-use std::thread::sleep;
+use std::sync::mpsc;
+use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
 use evdev::uinput::VirtualDevice;
@@ -90,6 +91,17 @@ fn prompt(pad: &VirtualPad, confirm: &str, cancel: &str) -> Prompt<EventDevice> 
     .unwrap()
 }
 
+/// Runs `work` on its own thread and fails the test instead of hanging when it does not finish.
+fn within_deadline<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = sender.send(work());
+    });
+    receiver
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the blocking call did not return within 5 seconds")
+}
+
 #[test]
 #[ignore = "needs /dev/uinput"]
 fn a_confirms() {
@@ -141,10 +153,12 @@ fn start_release_acknowledges() {
         return;
     }
     let mut pad = VirtualPad::new();
+    // The kernel drops a release for a key that is not down, so Start goes down before the device opens.
+    pad.press(START);
     let mut prompt = prompt(&pad, "1 305", "1 304");
     // spruce reports Start only on release on the TSP-S, so the release alone must do it.
     pad.release(START);
-    prompt.acknowledge().unwrap();
+    within_deadline(move || prompt.acknowledge().unwrap());
 }
 
 #[test]
@@ -154,6 +168,8 @@ fn release_of_a_does_not_confirm() {
         return;
     }
     let mut pad = VirtualPad::new();
+    // The kernel drops a release for a key that is not down, so A goes down before the device opens.
+    pad.press(SOUTH);
     let mut prompt = prompt(&pad, "1 305", "1 304");
     // The press that launched the app can end with a release after the prompt opens.
     pad.release(SOUTH);
