@@ -32,7 +32,7 @@ impl Sandbox {
         fs::copy("launcher/launch.sh", app.join("launch.sh")).unwrap();
         write_executable(
             &app.join("probe"),
-            "#!/bin/sh\necho probe-ran >>\"$STUB_LOG\"\nenv\n",
+            "#!/bin/sh\necho probe-ran >>\"$STUB_LOG\"\necho probe-stderr >&2\nenv\n",
         );
         write_executable(
             &bin.join("sleep"),
@@ -89,6 +89,14 @@ fn exports_keys_on_4_7_0() {
     );
     assert!(env.contains("B_START=1 315\n"), "{env}");
     assert!(sandbox.log().contains("start_pyui_message_writer 1\n"));
+}
+
+#[test]
+fn keeps_stderr_in_a_log_next_to_the_binary() {
+    let sandbox = Sandbox::new("stderr");
+    assert!(sandbox.run("4.7.0", false).status.success());
+    let log = fs::read_to_string(sandbox.app.join("probe.log")).unwrap();
+    assert_eq!(log, "probe-stderr\n");
 }
 
 #[test]

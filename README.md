@@ -57,7 +57,7 @@ App/MyApp/
   my-app
 ```
 
-`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher sets the message port, the input device and the confirm and cancel buttons, which follow spruce's A/B swap setting. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
+`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher also keeps the app's stderr in `<binary>.log` next to it, overwritten on every start. The launcher sets the message port, the input device and the confirm and cancel buttons, which follow spruce's A/B swap setting. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
 
 ## Not covered yet
 

@@ -67,7 +67,9 @@ Open the Apps menu and pick "Hello Sprout". You should see:
 
 spruce writes a log to `/mnt/SDCARD/Saves/spruce/spruce.log` on the card. Look at the end of the log. spruce writes a `Running:` line with the command when it starts the app, and the lines after it show what happened. If the app never appears in the menu, check that the folder is `App/HelloSprout` and that `config.json` is inside it.
 
-To see what the app prints on stderr, turn on SSH as above, log in with `ssh spruce@<handheld-ip>`, and run the launcher by hand:
+Whatever the app prints on stderr goes to `hello-sprout.log` in the app folder, overwritten on every start, because spruce throws stderr away when it starts an app from the menu. Read it from the card or over SSH.
+
+To run it live instead, turn on SSH as above, log in with `ssh spruce@<handheld-ip>`, and run the launcher by hand:
 
 ```sh
 cd /mnt/SDCARD/App/HelloSprout

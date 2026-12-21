@@ -18,7 +18,7 @@ done
 cross build --release -p "$BINARY" --target "$TARGET"
 
 OUT="target/app/$APP"
-rm -rf "$OUT"
+rm -rf "$OUT" "target/app/$APP-$TARGET.zip"
 mkdir -p target/app
 STAGE="$(mktemp -d target/app/.$APP.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT

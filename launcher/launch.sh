@@ -42,4 +42,5 @@ SPROUTKIT_CONFIRM_KEYS="$(buttons_acting_as 1 | tr '\n' ';')"
 SPROUTKIT_CANCEL_KEYS="$(buttons_acting_as 2 | tr '\n' ';')"
 export SPROUTKIT_CONFIRM_KEYS SPROUTKIT_CANCEL_KEYS
 
-exec "$APP_DIR/$APP_BINARY" "$@"
+# spruce drops stderr for apps started from the menu; keep the last run's errors.
+exec "$APP_DIR/$APP_BINARY" "$@" 2>"$APP_DIR/$APP_BINARY.log"
