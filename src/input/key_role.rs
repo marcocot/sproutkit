@@ -2,6 +2,7 @@ use std::fmt;
 
 /// What a set of keys is for in a [`Prompt`](crate::Prompt).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum KeyRole {
     /// The keys that answer yes.
     Confirm,
