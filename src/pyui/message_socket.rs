@@ -77,28 +77,9 @@ fn deliver(port: u16, timeout: Duration, line: &str) -> Result<(), TransportErro
 #[cfg(test)]
 mod tests {
     use super::MessageSocket;
+    use crate::pyui::test_listener::{bind_free_port, received_line};
     use crate::{Command, TransportError};
-    use std::io::Read;
-    use std::os::linux::net::SocketAddrExt;
-    use std::os::unix::net::{SocketAddr, UnixListener};
-    use std::sync::atomic::{AtomicU16, Ordering};
     use std::time::{Duration, Instant};
-
-    static NEXT: AtomicU16 = AtomicU16::new(0);
-
-    fn bind_free_port() -> (u16, UnixListener) {
-        loop {
-            let offset = NEXT.fetch_add(97, Ordering::Relaxed);
-            let seed = u16::try_from(std::process::id() % 20000).unwrap_or(0);
-            let port = 40000 + (seed.wrapping_add(offset) % 20000);
-            let addr = SocketAddr::from_abstract_name(port.to_string()).unwrap();
-            match UnixListener::bind_addr(&addr) {
-                Ok(listener) => return (port, listener),
-                Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {}
-                Err(e) => panic!("bind failed: {e}"),
-            }
-        }
-    }
 
     #[test]
     fn send_writes_one_line() {
@@ -106,10 +87,10 @@ mod tests {
         MessageSocket::new(port)
             .send(&Command::Message { text: "ok".into() })
             .unwrap();
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut received = Vec::new();
-        stream.read_to_end(&mut received).unwrap();
-        assert_eq!(received, b"{\"cmd\":\"MESSAGE\",\"args\":[\"ok\"]}\n");
+        assert_eq!(
+            received_line(&listener),
+            "{\"cmd\":\"MESSAGE\",\"args\":[\"ok\"]}\n"
+        );
     }
 
     #[test]

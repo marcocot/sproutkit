@@ -14,8 +14,8 @@ const TEXT_Y_PERCENT: u8 = 75;
 /// use sproutkit::{MessageSocket, Screen};
 ///
 /// let screen = Screen::new(MessageSocket::new(4242));
-/// screen.message("Sto lavorando")?;
-/// screen.progress("Scarico", 42, Some("3/10"))?;
+/// screen.message("Working")?;
+/// screen.progress("Downloading", 42, Some("3/10"))?;
 /// screen.exit_app()?;
 /// # Ok::<(), sproutkit::TransportError>(())
 /// ```
@@ -64,7 +64,9 @@ impl Screen {
         })
     }
 
-    /// Shows a progress bar, from 0 to 100 percent, with an optional line below it.
+    /// Shows a progress bar with an optional line below it.
+    ///
+    /// Values of `percent` above 100 are sent as 100.
     ///
     /// # Errors
     ///
@@ -115,7 +117,7 @@ impl Screen {
         })
     }
 
-    /// Closes the screen `PyUI` is showing for this app.
+    /// Asks `PyUI` to exit the app.
     ///
     /// `PyUI` ignores this when it hosts the messages itself, that is when
     /// `PYUI_HOSTS_MESSAGES` is set.
@@ -132,74 +134,60 @@ impl Screen {
 mod tests {
     use super::Screen;
     use crate::MessageSocket;
-    use std::io::Read;
-    use std::os::linux::net::SocketAddrExt;
-    use std::os::unix::net::{SocketAddr, UnixListener};
+    use crate::pyui::test_listener::{bind_free_port, received_line};
     use std::path::Path;
-    use std::sync::atomic::{AtomicU16, Ordering};
-
-    static NEXT: AtomicU16 = AtomicU16::new(0);
-
-    fn bind_free_port() -> (u16, UnixListener) {
-        loop {
-            let offset = NEXT.fetch_add(97, Ordering::Relaxed);
-            let seed = u16::try_from(std::process::id() % 20000).unwrap_or(0);
-            let port = 40000 + (seed.wrapping_add(offset) % 20000);
-            let addr = SocketAddr::from_abstract_name(port.to_string()).unwrap();
-            match UnixListener::bind_addr(&addr) {
-                Ok(listener) => return (port, listener),
-                Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {}
-                Err(e) => panic!("bind failed: {e}"),
-            }
-        }
-    }
 
     fn sent_line(action: impl FnOnce(&Screen)) -> String {
         let (port, listener) = bind_free_port();
         action(&Screen::new(MessageSocket::new(port)));
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut received = String::new();
-        stream.read_to_string(&mut received).unwrap();
-        received
+        received_line(&listener)
     }
 
     #[test]
     fn progress_sends_progress_bar() {
-        let line = sent_line(|s| s.progress("Scarico", 42, Some("3/10")).unwrap());
+        let line = sent_line(|s| s.progress("Downloading", 42, Some("3/10")).unwrap());
         assert_eq!(
             line,
-            "{\"cmd\":\"TEXT_WITH_PERCENTAGE_BAR\",\"args\":[\"Scarico\",\"42\",\"3/10\"]}\n"
+            "{\"cmd\":\"TEXT_WITH_PERCENTAGE_BAR\",\"args\":[\"Downloading\",\"42\",\"3/10\"]}\n"
         );
     }
 
     #[test]
     fn counts_sends_counts() {
-        let line = sent_line(|s| s.counts("Giochi", 3, 20, None).unwrap());
+        let line = sent_line(|s| s.counts("Games", 3, 20, None).unwrap());
         assert_eq!(
             line,
-            "{\"cmd\":\"TEXT_WITH_COUNTS\",\"args\":[\"Giochi\",\"3\",\"20\"]}\n"
+            "{\"cmd\":\"TEXT_WITH_COUNTS\",\"args\":[\"Games\",\"3\",\"20\"]}\n"
         );
     }
 
     #[test]
     fn image_and_text_uses_spruce_defaults() {
-        let line = sent_line(|s| s.image_and_text(Path::new("/a/b.png"), "Ciao").unwrap());
+        let line = sent_line(|s| s.image_and_text(Path::new("/a/b.png"), "Hello").unwrap());
         assert_eq!(
             line,
-            "{\"cmd\":\"IMAGE_AND_TEXT\",\"args\":[\"/a/b.png\",\"Ciao\",\"35\",\"25\",\"75\"]}\n"
+            "{\"cmd\":\"IMAGE_AND_TEXT\",\"args\":[\"/a/b.png\",\"Hello\",\"35\",\"25\",\"75\"]}\n"
         );
     }
 
     #[test]
-    fn message_render_image_and_exit_app() {
+    fn message_sends_message() {
         assert_eq!(
             sent_line(|s| s.message("ok").unwrap()),
             "{\"cmd\":\"MESSAGE\",\"args\":[\"ok\"]}\n"
         );
+    }
+
+    #[test]
+    fn render_image_sends_render_image() {
         assert_eq!(
             sent_line(|s| s.render_image(Path::new("/x.png")).unwrap()),
             "{\"cmd\":\"RENDER_IMAGE\",\"args\":[\"/x.png\"]}\n"
         );
+    }
+
+    #[test]
+    fn exit_app_sends_exit_app() {
         assert_eq!(
             sent_line(|s| s.exit_app().unwrap()),
             "{\"cmd\":\"EXIT_APP\",\"args\":[]}\n"

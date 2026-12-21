@@ -131,7 +131,7 @@ mod tests {
 
     fn bar(percent: u8, bottom: Option<&str>, screen: Option<&str>) -> String {
         Command::ProgressBar {
-            text: "Scarico".into(),
+            text: "Downloading".into(),
             percent,
             bottom_text: bottom.map(Into::into),
             screen: screen.map(Into::into),
@@ -141,7 +141,7 @@ mod tests {
 
     fn counts(bottom: Option<&str>, screen: Option<&str>) -> String {
         Command::Counts {
-            text: "Giochi".into(),
+            text: "Games".into(),
             current: 3,
             total: 20,
             bottom_text: bottom.map(Into::into),
@@ -153,11 +153,11 @@ mod tests {
     #[test]
     fn message() {
         let command = Command::Message {
-            text: "Già fatto\\n2 giochi".into(),
+            text: "Café done\\n2 games".into(),
         };
         assert_eq!(
             command.to_line(),
-            r#"{"cmd":"MESSAGE","args":["Già fatto\n2 giochi"]}"#
+            r#"{"cmd":"MESSAGE","args":["Café done\n2 games"]}"#
         );
     }
 
@@ -165,14 +165,14 @@ mod tests {
     fn image_and_text() {
         let command = Command::ImageAndText {
             image: PathBuf::from("/a/b.png"),
-            text: "Ciao".into(),
+            text: "Hello".into(),
             size_percent: 50,
             image_y_percent: 20,
             text_y_percent: 80,
         };
         assert_eq!(
             command.to_line(),
-            r#"{"cmd":"IMAGE_AND_TEXT","args":["/a/b.png","Ciao","50","20","80"]}"#
+            r#"{"cmd":"IMAGE_AND_TEXT","args":["/a/b.png","Hello","50","20","80"]}"#
         );
     }
 
@@ -180,19 +180,19 @@ mod tests {
     fn progress_bar_forms() {
         assert_eq!(
             bar(40, None, None),
-            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40"]}"#
         );
         assert_eq!(
-            bar(40, Some("sotto"), None),
-            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","sotto"]}"#
+            bar(40, Some("below"), None),
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40","below"]}"#
         );
         assert_eq!(
-            bar(40, Some("sotto"), Some("main")),
-            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","sotto","main"]}"#
+            bar(40, Some("below"), Some("main")),
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40","below","main"]}"#
         );
         assert_eq!(
             bar(40, None, Some("main")),
-            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","","main"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40","","main"]}"#
         );
     }
 
@@ -200,7 +200,7 @@ mod tests {
     fn progress_bar_clamps_to_100() {
         assert_eq!(
             bar(137, None, None),
-            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","100"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","100"]}"#
         );
     }
 
@@ -208,19 +208,19 @@ mod tests {
     fn counts_forms() {
         assert_eq!(
             counts(None, None),
-            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Games","3","20"]}"#
         );
         assert_eq!(
-            counts(Some("sotto"), None),
-            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","sotto"]}"#
+            counts(Some("below"), None),
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Games","3","20","below"]}"#
         );
         assert_eq!(
             counts(None, Some("main")),
-            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","","main"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Games","3","20","","main"]}"#
         );
         assert_eq!(
-            counts(Some("sotto"), Some("main")),
-            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","sotto","main"]}"#
+            counts(Some("below"), Some("main")),
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Games","3","20","below","main"]}"#
         );
     }
 

@@ -23,7 +23,7 @@ mod tests {
 
     #[test]
     fn matches_spruce_json_escape() {
-        assert_eq!(escape("ciao"), "ciao");
+        assert_eq!(escape("hello"), "hello");
         assert_eq!(escape("a\\nb"), "a\\nb");
         assert_eq!(escape("a\nb"), "a\\nb");
         assert_eq!(escape("a\n"), "a");
@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(escape("C:\\new"), "C:\\new");
         assert_eq!(escape("C:\\x"), "C:\\\\x");
         assert_eq!(escape("tab\there"), "tab\\there");
-        assert_eq!(escape("perché"), "perché");
+        assert_eq!(escape("café"), "café");
         assert_eq!(escape(""), "");
         assert_eq!(escape("a\r\nb"), "a\\r\\nb");
         assert_eq!(escape("a\n\n"), "a\\n");
