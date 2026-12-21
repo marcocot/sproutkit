@@ -66,7 +66,10 @@ impl Screen {
 
     /// Shows a progress bar with an optional line below it.
     ///
-    /// Values of `percent` above 100 are sent as 100.
+    /// Values of `percent` above 100 are sent as 100. Send updates at a human
+    /// rate, a few a second: `PyUI` draws on the same thread that takes
+    /// commands. A [`TransportError::TimedOut`] only means one update was
+    /// skipped, so treat it as non-fatal.
     ///
     /// # Errors
     ///

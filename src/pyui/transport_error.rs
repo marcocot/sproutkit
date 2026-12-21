@@ -8,7 +8,11 @@ pub enum TransportError {
         /// The port that was tried.
         port: u16,
     },
-    /// The connection was made but reading or writing failed.
+    /// `PyUI` did not take the command within the send timeout, usually
+    /// because it is busy drawing. The command was dropped.
+    #[error("PyUI did not take the command in time")]
+    TimedOut,
+    /// Connecting or writing failed for another reason.
     #[error("PyUI socket error: {0}")]
     Io(#[from] std::io::Error),
 }

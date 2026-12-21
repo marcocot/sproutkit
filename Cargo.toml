@@ -17,6 +17,9 @@ members = [".", "example-app"]
 [dependencies]
 thiserror = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1", default-features = false, features = ["net", "std"] }
+
 [lints]
 workspace = true
 
