@@ -19,13 +19,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-21
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: sudo apt-get update && sudo apt-get install -y busybox-static
       - run: tests/contract/fetch-spruce.sh Development
       - name: Compare the listener with the recorded hash
+        id: hash
         run: |
           recorded=$(cut -d ' ' -f 1 tests/contract/listener.sha256)
           current=$(sha256sum target/spruce/Development/realtime_message_network_listener.py | cut -d ' ' -f 1)
@@ -33,6 +34,8 @@ jobs:
           echo "current:  $current"
           [ "$recorded" = "$current" ]
       - name: Run the contract tests against Development
+        id: contract
+        if: ${{ !cancelled() }}
         env:
           SPROUTKIT_SPRUCE_HELPERS: target/spruce/Development/helperFunctions.sh
         run: cargo test --locked --test contract -- --include-ignored --nocapture
@@ -40,12 +43,19 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          HASH_OUTCOME: ${{ steps.hash.outcome }}
+          CONTRACT_OUTCOME: ${{ steps.contract.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create spruce-drift --force --description "spruceOS changed under the contract tests"
           open=$(gh issue list --label spruce-drift --state open --json number --jq length)
+          failed=""
+          [ "$HASH_OUTCOME" = failure ] && failed="the listener hash"
+          if [ "$CONTRACT_OUTCOME" = failure ]; then
+            failed="${failed:+$failed and }the contract tests"
+          fi
           if [ "$open" -eq 0 ]; then
             gh issue create --label spruce-drift \
               --title "spruceOS Development no longer matches the contract tests" \
-              --body "The weekly drift check failed: $RUN_URL"
+              --body "The weekly drift check failed on ${failed:-an earlier step}: $RUN_URL"
           fi
