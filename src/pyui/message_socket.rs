@@ -1,6 +1,8 @@
-use std::io::{ErrorKind, Write};
+use std::io::{self, ErrorKind, Write};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{SocketAddr, UnixStream};
+use std::sync::mpsc;
+use std::thread;
 use std::time::Duration;
 
 use crate::{Command, TransportError};
@@ -24,7 +26,7 @@ impl MessageSocket {
         }
     }
 
-    /// Replaces the send timeout.
+    /// Replaces the send timeout, which must be non-zero.
     #[must_use]
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
@@ -33,26 +35,43 @@ impl MessageSocket {
 
     /// Connects, writes the command as one line and closes the connection.
     ///
+    /// The whole attempt, connect included, gives up after the send timeout.
+    ///
     /// # Errors
     ///
     /// Returns [`TransportError::NoListener`] when `PyUI` is not listening on the
-    /// port, and [`TransportError::Io`] for any other failure.
+    /// port, and [`TransportError::Io`] for any other failure, including a timeout.
     pub fn send(&self, command: &Command) -> Result<(), TransportError> {
-        // PyUI listens on an abstract socket named after the decimal port.
-        let address = SocketAddr::from_abstract_name(self.port.to_string())?;
-        let mut stream =
-            UnixStream::connect_addr(&address).map_err(|error| match error.kind() {
-                ErrorKind::ConnectionRefused | ErrorKind::NotFound => {
-                    TransportError::NoListener { port: self.port }
-                }
-                _ => TransportError::Io(error),
-            })?;
-        stream.set_write_timeout(Some(self.timeout))?;
+        let port = self.port;
+        let timeout = self.timeout;
         let mut line = command.to_line();
         line.push('\n');
-        stream.write_all(line.as_bytes())?;
-        Ok(())
+        let (done, outcome) = mpsc::channel();
+        // A connect to a listener with a full backlog blocks and std cannot bound it.
+        // The worker is detached: if it is stuck it ends once the backlog frees or the process exits.
+        thread::spawn(move || {
+            let _ = done.send(deliver(port, timeout, &line));
+        });
+        match outcome.recv_timeout(self.timeout) {
+            Ok(result) => result,
+            Err(_) => Err(TransportError::Io(io::Error::new(
+                ErrorKind::TimedOut,
+                "timed out sending to PyUI",
+            ))),
+        }
     }
+}
+
+fn deliver(port: u16, timeout: Duration, line: &str) -> Result<(), TransportError> {
+    // PyUI listens on an abstract socket named after the decimal port.
+    let address = SocketAddr::from_abstract_name(port.to_string())?;
+    let mut stream = UnixStream::connect_addr(&address).map_err(|error| match error.kind() {
+        ErrorKind::ConnectionRefused | ErrorKind::NotFound => TransportError::NoListener { port },
+        _ => TransportError::Io(error),
+    })?;
+    stream.set_write_timeout(Some(timeout))?;
+    stream.write_all(line.as_bytes())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -104,5 +123,23 @@ mod tests {
             .unwrap_err();
         assert!(matches!(err, TransportError::NoListener { port: p } if p == port));
         assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn send_to_full_backlog_times_out() {
+        let (port, _listener) = bind_free_port();
+        let socket = MessageSocket::new(port).with_timeout(Duration::from_millis(100));
+        for _ in 0..10_000 {
+            let started = Instant::now();
+            match socket.send(&Command::Message { text: "ok".into() }) {
+                Ok(()) => {}
+                Err(TransportError::Io(e)) if e.kind() == std::io::ErrorKind::TimedOut => {
+                    assert!(started.elapsed() < Duration::from_secs(1));
+                    return;
+                }
+                Err(e) => panic!("unexpected error: {e}"),
+            }
+        }
+        panic!("backlog never filled");
     }
 }
