@@ -63,6 +63,16 @@ Open the Apps menu and pick "Hello Sprout". You should see:
 3. A progress bar that goes from 1/20 to 20/20 in ten seconds. The handheld stays awake while it counts.
 4. "Done counting!". Press A to return to the menu.
 
+## Test the idle shutdown
+
+The count takes ten seconds, far less than spruce's idle shutdown. To check that the handheld stays awake through a long task, make each step longer with `HELLO_SPROUT_STEP_MS`, the pause between steps in milliseconds (500 by default). Add this line near the top of `App/HelloSprout/launch.sh`, under `APP_BINARY=...`:
+
+```sh
+export HELLO_SPROUT_STEP_MS=30000
+```
+
+The 20 steps then take ten minutes. Pick a value that makes the count longer than the idle shutdown setting, start the app from the menu, answer A and leave the handheld alone. It must not power off before "Done counting!". Remove the line when you are done.
+
 ## When it doesn't start
 
 spruce writes a log to `/mnt/SDCARD/Saves/spruce/spruce.log` on the card. Look at the end of the log. spruce writes a `Running:` line with the command when it starts the app, and the lines after it show what happened. If the app never appears in the menu, check that the folder is `App/HelloSprout` and that `config.json` is inside it.

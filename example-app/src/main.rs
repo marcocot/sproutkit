@@ -9,7 +9,7 @@ mod app {
     use std::{error::Error, path::PathBuf, thread::sleep, time::Duration};
 
     const STEPS: u8 = 20;
-    const STEP_PAUSE: Duration = Duration::from_millis(500);
+    const DEFAULT_STEP_MS: u64 = 500;
 
     pub fn main() {
         let env = match SpruceEnvironment::from_process_env() {
@@ -39,16 +39,26 @@ mod app {
             return Ok(());
         }
 
+        let pause = step_pause();
         let _awake = KeepAwake::start("hello-sprout")?;
         for step in 1..=STEPS {
             let percent = step * (100 / STEPS);
             screen.progress("Counting", percent, Some(&format!("{step}/{STEPS}")))?;
-            sleep(STEP_PAUSE);
+            sleep(pause);
         }
 
         screen.message("Done counting!\nPress A to exit")?;
         prompt.acknowledge()?;
         Ok(())
+    }
+
+    // A longer pause lets a device test outlast spruce's idle shutdown.
+    fn step_pause() -> Duration {
+        let millis = std::env::var("HELLO_SPROUT_STEP_MS")
+            .ok()
+            .and_then(|value| value.trim().parse().ok())
+            .unwrap_or(DEFAULT_STEP_MS);
+        Duration::from_millis(millis)
     }
 
     // The launcher puts the icon next to the binary.
