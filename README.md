@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-A prompt only counts a button pressed after it asks, so a press made while the app was busy cannot answer the next question. Releases and the repeats of a held button do not count either.
+A prompt only counts a button pressed after it asks, so a press made while the app was busy cannot answer the next question. Releases and the repeats of a held button do not count either, with one exception: on handhelds that report Start only when it is let go, that release dismisses a message.
 
 This runs on the handheld, on Linux. [`examples/`](examples/) shows how to gate `main` with `cfg` so the same file also builds on macOS.
 

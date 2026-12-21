@@ -15,8 +15,8 @@ const DEFAULT_SDCARD: &str = "/mnt/SDCARD";
 /// The hold is one shared flag, not a counter. Do not nest two guards: the
 /// first one dropped releases both.
 ///
-/// If the app dies without releasing the hold, spruce clears it when the
-/// next app starts from the menu. An app that `PyUI` runs itself
+/// If the app dies without releasing the hold, spruce clears it as soon as
+/// the app exits back to the menu. An app that `PyUI` runs itself
 /// (`"launchInPyUI": true`) leaves it set until `PyUI` next exits, or until a
 /// reboot.
 ///
