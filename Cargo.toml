@@ -10,6 +10,7 @@ documentation = "https://docs.rs/sproutkit"
 readme = "README.md"
 keywords = ["spruceos", "handheld", "retro", "pyui", "embedded"]
 categories = ["embedded", "gui", "os::linux-apis"]
+exclude = [".github", "release-plz.toml", "deny.toml"]
 
 [workspace]
 members = [".", "example-app"]
