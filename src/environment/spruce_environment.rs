@@ -51,6 +51,7 @@ impl SpruceEnvironment {
     pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Result<Self, EnvironmentError> {
         let message_port = match get(MESSAGE_PORT) {
             None => DEFAULT_MESSAGE_PORT,
+            Some(value) if value.is_empty() => DEFAULT_MESSAGE_PORT,
             Some(value) => value
                 .trim()
                 .parse()
@@ -150,6 +151,12 @@ mod tests {
     }
 
     #[test]
+    fn empty_port_uses_default() {
+        let env = SpruceEnvironment::from_vars(vars(&with(&[("PYUI_MESSAGE_PORT", "")]))).unwrap();
+        assert_eq!(env.message_port, 50980);
+    }
+
+    #[test]
     fn hosted_when_var_set() {
         let env = SpruceEnvironment::from_vars(vars(&with(&[
             ("PYUI_HOSTS_MESSAGES", "1"),
@@ -173,7 +180,7 @@ mod tests {
 
     #[test]
     fn bad_port() {
-        for value in ["abc", "70000", "-1", ""] {
+        for value in ["abc", "70000", "-1"] {
             let err = SpruceEnvironment::from_vars(vars(&with(&[("PYUI_MESSAGE_PORT", value)])))
                 .unwrap_err();
             assert_eq!(
