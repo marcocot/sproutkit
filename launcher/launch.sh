@@ -42,5 +42,7 @@ SPROUTKIT_CONFIRM_KEYS="$(buttons_acting_as 1 | tr '\n' ';')"
 SPROUTKIT_CANCEL_KEYS="$(buttons_acting_as 2 | tr '\n' ';')"
 export SPROUTKIT_CONFIRM_KEYS SPROUTKIT_CANCEL_KEYS
 
+# exec keeps signals simple. It leaves the message writer started above running,
+# and spruce's main loop stops it once the app exits.
 # spruce drops stderr for apps started from the menu; keep the last run's errors.
 exec "$APP_DIR/$APP_BINARY" "$@" 2>"$APP_DIR/$APP_BINARY.log"
