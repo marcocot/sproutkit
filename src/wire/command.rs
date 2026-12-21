@@ -32,7 +32,8 @@ pub enum Command {
         percent: u8,
         /// Optional line of text below the bar.
         bottom_text: Option<String>,
-        /// Name of the `PyUI` screen to draw the bar on.
+        /// Name of the `PyUI` screen to draw the bar on. An empty name is left
+        /// out, as spruce does.
         screen: Option<String>,
     },
     /// A progress screen that counts items, such as "3 of 20".
@@ -45,7 +46,8 @@ pub enum Command {
         total: u64,
         /// Optional line of text below the counter.
         bottom_text: Option<String>,
-        /// Name of the `PyUI` screen to draw the counter on.
+        /// Name of the `PyUI` screen to draw the counter on. An empty name is
+        /// left out, as spruce does.
         screen: Option<String>,
     },
     /// Draws an image file on the screen by itself.
@@ -116,7 +118,9 @@ impl Command {
 }
 
 // The bottom text slot must be filled (empty) whenever a screen follows it.
+// spruce sends no screen when it is empty, so neither do we.
 fn push_optional_tail(args: &mut Vec<String>, bottom: Option<&str>, screen: Option<&str>) {
+    let screen = screen.filter(|screen| !screen.is_empty());
     if bottom.is_some() || screen.is_some() {
         args.push(escape(bottom.unwrap_or_default()));
     }
@@ -194,6 +198,22 @@ mod tests {
         assert_eq!(
             bar(40, None, Some("main")),
             r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40","","main"]}"#
+        );
+    }
+
+    #[test]
+    fn empty_screen_is_left_out() {
+        assert_eq!(
+            bar(40, Some("below"), Some("")),
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40","below"]}"#
+        );
+        assert_eq!(
+            bar(40, None, Some("")),
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Downloading","40"]}"#
+        );
+        assert_eq!(
+            counts(Some("below"), Some("")),
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Games","3","20","below"]}"#
         );
     }
 

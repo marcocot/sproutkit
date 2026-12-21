@@ -35,6 +35,8 @@ const IMAGE_FULL: &str = r#". "$EXTRACTED"; display_image_and_text "$1" 50 10 "$
 const RENDER_IMAGE: &str = r#". "$EXTRACTED"; display_message "$(printf '{"cmd":"RENDER_IMAGE","args":["%s"]}' "$(json_escape "$1")")""#;
 const BAR_TWO: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42"#;
 const BAR_THREE: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42 "$2""#;
+const BAR_EMPTY_SCREEN: &str =
+    r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42 "$2" """#;
 const BAR_FOUR: &str =
     r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42 "$2" otaDownload"#;
 
@@ -193,6 +195,14 @@ fn progress_bar_matches_spruce() {
                 screen: Some("otaDownload".into()),
             };
             assert_same(extracted, BAR_FOUR, &[text, text], &four);
+
+            let empty_screen = Command::ProgressBar {
+                text: text.into(),
+                percent: 42,
+                bottom_text: Some(text.into()),
+                screen: Some(String::new()),
+            };
+            assert_same(extracted, BAR_EMPTY_SCREEN, &[text, text], &empty_screen);
         }
     });
 }
