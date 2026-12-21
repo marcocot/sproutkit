@@ -9,6 +9,7 @@ mod key_role;
 mod key_set;
 mod key_source;
 mod prompt;
+mod start_key;
 
 pub use confirmation::Confirmation;
 #[cfg(target_os = "linux")]

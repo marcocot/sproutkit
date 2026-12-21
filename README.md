@@ -45,6 +45,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+A prompt only counts a button pressed after it asks, so a press made while the app was busy cannot answer the next question. Releases and the repeats of a held button do not count either.
+
 This runs on the handheld, on Linux. [`examples/`](examples/) shows how to gate `main` with `cfg` so the same file also builds on macOS.
 
 `from_process_env` reads variables that spruce's launcher exports, so the program has to be started through `launch.sh`. The app is a folder on the SD card:

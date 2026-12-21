@@ -91,12 +91,22 @@ fn prompt(pad: &VirtualPad, confirm: &str, cancel: &str) -> Prompt<EventDevice> 
     .unwrap()
 }
 
-/// Runs `work` on its own thread and fails the test instead of hanging when it does not finish.
-fn within_deadline<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+/// How long a prompt call gets to drop the events already queued before the test presses keys.
+const SETTLE: Duration = Duration::from_millis(200);
+
+/// Runs `work` on its own thread, gives it time to start waiting, then runs `input`.
+///
+/// Fails the test instead of hanging when `work` does not finish.
+fn with_input<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    input: impl FnOnce(),
+) -> T {
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let _ = sender.send(work());
     });
+    sleep(SETTLE);
+    input();
     receiver
         .recv_timeout(Duration::from_secs(5))
         .expect("the blocking call did not return within 5 seconds")
@@ -110,11 +120,11 @@ fn a_confirms() {
     }
     let mut pad = VirtualPad::new();
     let mut prompt = prompt(&pad, "1 305", "1 304");
-    pad.press(SOUTH);
-    assert_eq!(
-        prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
-        Confirmation::Confirmed
+    let answer = with_input(
+        move || prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
+        || pad.press(SOUTH),
     );
+    assert_eq!(answer, Confirmation::Confirmed);
 }
 
 #[test]
@@ -125,11 +135,11 @@ fn swapped_buttons() {
     }
     let mut pad = VirtualPad::new();
     let mut prompt = prompt(&pad, "1 304", "1 305");
-    pad.press(EAST);
-    assert_eq!(
-        prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
-        Confirmation::Confirmed
+    let answer = with_input(
+        move || prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
+        || pad.press(EAST),
     );
+    assert_eq!(answer, Confirmation::Confirmed);
 }
 
 #[test]
@@ -157,8 +167,7 @@ fn start_release_acknowledges() {
     pad.press(START);
     let mut prompt = prompt(&pad, "1 305", "1 304");
     // spruce reports Start only on release on the TSP-S, so the release alone must do it.
-    pad.release(START);
-    within_deadline(move || prompt.acknowledge().unwrap());
+    with_input(move || prompt.acknowledge().unwrap(), || pad.release(START));
 }
 
 #[test]
@@ -172,10 +181,63 @@ fn release_of_a_does_not_confirm() {
     pad.press(SOUTH);
     let mut prompt = prompt(&pad, "1 305", "1 304");
     // The press that launched the app can end with a release after the prompt opens.
-    pad.release(SOUTH);
-    pad.press(EAST);
-    assert_eq!(
-        prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
-        Confirmation::Cancelled
+    let answer = with_input(
+        move || prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
+        || {
+            pad.release(SOUTH);
+            pad.press(EAST);
+        },
     );
+    assert_eq!(answer, Confirmation::Cancelled);
+}
+
+#[test]
+#[ignore = "needs /dev/uinput"]
+fn press_before_confirm_is_ignored() {
+    if !enabled() {
+        return;
+    }
+    let mut pad = VirtualPad::new();
+    let mut prompt = prompt(&pad, "1 305", "1 304");
+    pad.press(SOUTH);
+    pad.release(SOUTH);
+    sleep(SETTLE);
+    let answer = with_input(
+        move || prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
+        || pad.press(EAST),
+    );
+    assert_eq!(answer, Confirmation::Cancelled);
+}
+
+#[test]
+#[ignore = "needs /dev/uinput"]
+fn start_press_and_release_dismiss_one_acknowledge() {
+    if !enabled() {
+        return;
+    }
+    let mut pad = VirtualPad::new();
+    let mut prompt = prompt(&pad, "1 305", "1 304");
+    let mut prompt = with_input(
+        move || {
+            prompt.acknowledge().unwrap();
+            prompt
+        },
+        || pad.press(START),
+    );
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = sender.send(prompt.acknowledge());
+    });
+    sleep(SETTLE);
+    // The release arrives after the second call dropped the queue, and must not dismiss it.
+    pad.release(START);
+    assert!(
+        receiver.recv_timeout(Duration::from_millis(500)).is_err(),
+        "the release of a press already seen dismissed a second message"
+    );
+    pad.press(SOUTH);
+    receiver
+        .recv_timeout(Duration::from_secs(5))
+        .expect("A did not dismiss the second message")
+        .unwrap();
 }
