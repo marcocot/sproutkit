@@ -100,6 +100,8 @@ impl<S: KeySource> Prompt<S> {
                 return Ok(Confirmation::TimedOut);
             }
             match self.read(remaining)? {
+                // Only a deadline ends the wait; without one, an empty read is a spurious wake-up.
+                None if deadline.is_none() => {}
                 None => return Ok(Confirmation::TimedOut),
                 Some((press, _)) if press.value == PRESSED => {
                     if self.confirm.contains(press.code) {
@@ -262,6 +264,12 @@ mod tests {
         let mut prompt = prompt(vec![Ok(None)]);
         let outcome = prompt.confirm(Some(Duration::from_secs(1))).unwrap();
         assert_eq!(outcome, Confirmation::TimedOut);
+    }
+
+    #[test]
+    fn confirm_without_timeout_keeps_waiting_after_an_empty_read() {
+        let mut prompt = prompt(vec![Ok(None), Ok(Some(press(B, 1)))]);
+        assert_eq!(prompt.confirm(None).unwrap(), Confirmation::Cancelled);
     }
 
     #[test]
