@@ -142,7 +142,24 @@ fn start_release_acknowledges() {
     }
     let mut pad = VirtualPad::new();
     let mut prompt = prompt(&pad, "1 305", "1 304");
-    // spruce reports Start only on release on the TSP-S.
+    // spruce reports Start only on release on the TSP-S, so the release alone must do it.
     pad.release(START);
     prompt.acknowledge().unwrap();
+}
+
+#[test]
+#[ignore = "needs /dev/uinput"]
+fn release_of_a_does_not_confirm() {
+    if !enabled() {
+        return;
+    }
+    let mut pad = VirtualPad::new();
+    let mut prompt = prompt(&pad, "1 305", "1 304");
+    // The press that launched the app can end with a release after the prompt opens.
+    pad.release(SOUTH);
+    pad.press(EAST);
+    assert_eq!(
+        prompt.confirm(Some(Duration::from_secs(5))).unwrap(),
+        Confirmation::Cancelled
+    );
 }

@@ -92,7 +92,7 @@ fn exports_keys_on_4_7_0() {
 }
 
 #[test]
-fn accepts_newer_versions_with_more_digits() {
+fn accepts_4_10_0() {
     let sandbox = Sandbox::new("newer");
     assert!(sandbox.run("4.10.0", false).status.success());
     assert!(sandbox.log().contains("probe-ran"));
@@ -111,6 +111,14 @@ fn refuses_4_6_2() {
         "{log}"
     );
     assert!(log.contains("sleep 5"), "{log}");
+}
+
+#[test]
+fn refuses_unknown_version() {
+    let sandbox = Sandbox::new("unknown");
+    let output = sandbox.run("0", false);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(!sandbox.log().contains("probe-ran"));
 }
 
 #[test]

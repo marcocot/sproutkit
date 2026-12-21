@@ -101,13 +101,20 @@ fn assert_same(extracted: &Path, script: &str, args: &[&str], command: &Command)
     assert_eq!(ours, spruce, "bytes differ for args {args:?}");
 }
 
+struct RemoveOnDrop(PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 fn with_spruce(check: impl Fn(&Path)) {
     let Some(helpers) = helpers() else { return };
     require_tool("busybox");
     require_tool("python3");
-    let extracted = extracted_functions(&helpers);
-    check(&extracted);
-    let _ = std::fs::remove_file(extracted);
+    let extracted = RemoveOnDrop(extracted_functions(&helpers));
+    check(&extracted.0);
 }
 
 #[test]

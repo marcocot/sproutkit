@@ -1,10 +1,13 @@
 #!/bin/sh
 # Stands in for spruce's helperFunctions.sh. The tests steer it with STUB_* variables.
 
+# Left unexported on purpose: the launcher must export them itself.
 # shellcheck disable=SC2034
 PYUI_MESSAGE_PORT=50980
-export EVENT_PATH_READ_INPUTS_SPRUCE="/dev/input/event4"
-export B_START="1 315"
+# shellcheck disable=SC2034
+EVENT_PATH_READ_INPUTS_SPRUCE="/dev/input/event4"
+# shellcheck disable=SC2034
+B_START="1 315"
 
 get_version() {
     echo "$STUB_VERSION"
