@@ -5,4 +5,10 @@
 
 mod wire;
 
+#[cfg(target_os = "linux")]
+mod pyui;
+
 pub use wire::Command;
+
+#[cfg(target_os = "linux")]
+pub use pyui::{MessageSocket, TransportError};
