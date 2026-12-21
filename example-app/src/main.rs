@@ -40,11 +40,14 @@ mod app {
         }
 
         let pause = step_pause();
-        let _awake = KeepAwake::start("hello-sprout")?;
-        for step in 1..=STEPS {
-            let percent = step * (100 / STEPS);
-            screen.progress("Counting", percent, Some(&format!("{step}/{STEPS}")))?;
-            sleep(pause);
+        {
+            // Held for the count only, so the device can still idle off on the last screen.
+            let _awake = KeepAwake::start("hello-sprout")?;
+            for step in 1..=STEPS {
+                let percent = step * (100 / STEPS);
+                screen.progress("Counting", percent, Some(&format!("{step}/{STEPS}")))?;
+                sleep(pause);
+            }
         }
 
         screen.message("Done counting!\nPress A to exit")?;
