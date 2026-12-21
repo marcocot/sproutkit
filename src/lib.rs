@@ -6,9 +6,14 @@
 mod wire;
 
 #[cfg(target_os = "linux")]
+mod display;
+#[cfg(target_os = "linux")]
 mod pyui;
 
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]
 pub use pyui::{MessageSocket, TransportError};
+
+#[cfg(target_os = "linux")]
+pub use display::Screen;
