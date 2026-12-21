@@ -45,6 +45,12 @@ SPROUTKIT_UINPUT=1 cargo test --test uinput -- --include-ignored --nocapture
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`). release-plz reads them to pick the next version and write the changelog, so the type matters. Pull requests are squash-merged and the pull request title becomes the commit, so give it the same format. Do not edit `CHANGELOG.md` by hand.
 
+## Releases
+
+release-plz keeps a release pull request open on `main` with the next version and its changelog. Merging that pull request publishes the crate. A push to `main` publishes nothing by itself.
+
+Release pull requests opened by the workflow run no CI. Close and reopen the pull request to start it.
+
 ## Testing on a device
 
 A change to the screens, the buttons or the launcher should be tried on a real handheld. Use Hello Sprout, the example app:
