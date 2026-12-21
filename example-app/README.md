@@ -89,7 +89,7 @@ cd /mnt/SDCARD/App/HelloSprout
 The usual causes:
 
 - Wrong architecture. A 64-bit binary does not run on a 32-bit device. The error is `Exec format error` or `not found`. Rebuild with the right target.
-- The binary isn't executable. spruce runs `chmod a+x` on `launch.sh` before it starts it, but the binary is started by `launch.sh` and nothing changes its mode. A copy to a FAT card from some systems drops the executable bit, which gives `Permission denied` at the last line of `launch.sh`. Fix it over SSH with `chmod +x /mnt/SDCARD/App/HelloSprout/hello-sprout`.
+- The binary isn't executable, which gives `Permission denied` at the last line of `launch.sh`. On a FAT or exFAT card the mode of every file comes from the card's mount options, so `chmod +x` over SSH usually changes nothing. If you see `Permission denied`, check the card's mount options with `mount | grep SDCARD`.
 - spruce older than 4.7.0. The launcher shows "This app needs spruce 4.7.0 or newer." and exits.
 
 If you run `hello-sprout` over SSH without the launcher, it exits with status 2 and prints which environment variable is missing. The launcher sets those variables.
