@@ -19,15 +19,21 @@ cross build --release -p "$BINARY" --target "$TARGET"
 
 OUT="target/app/$APP"
 rm -rf "$OUT"
-mkdir -p "$OUT"
-cp example-app/app/config.json example-app/app/icon.png "$OUT/"
-sed "s/^APP_BINARY=\"\"\$/APP_BINARY=$BINARY/" launcher/launch.sh >"$OUT/launch.sh"
-grep -q "^APP_BINARY=$BINARY\$" "$OUT/launch.sh" || {
+mkdir -p target/app
+STAGE="$(mktemp -d target/app/.$APP.XXXXXX)"
+trap 'rm -rf "$STAGE"' EXIT
+
+cp example-app/app/config.json example-app/app/icon.png "$STAGE/"
+sed "s/^APP_BINARY=\"\"\$/APP_BINARY=$BINARY/" launcher/launch.sh >"$STAGE/launch.sh"
+grep -q "^APP_BINARY=$BINARY\$" "$STAGE/launch.sh" || {
     echo "build-app.sh: launcher/launch.sh has no empty APP_BINARY line to fill in" >&2
     exit 1
 }
-cp "target/$TARGET/release/$BINARY" "$OUT/$BINARY"
-chmod +x "$OUT/launch.sh" "$OUT/$BINARY"
+cp "target/$TARGET/release/$BINARY" "$STAGE/$BINARY"
+chmod +x "$STAGE/launch.sh" "$STAGE/$BINARY"
+
+chmod 755 "$STAGE"
+mv "$STAGE" "$OUT"
 
 ZIP="$PWD/target/app/$APP-$TARGET.zip"
 rm -f "$ZIP"
