@@ -95,7 +95,7 @@ impl Command {
             } => {
                 let mut args = vec![escape(text), (*percent).min(100).to_string()];
                 push_optional_tail(&mut args, bottom_text.as_deref(), screen.as_deref());
-                line("PROGRESS_BAR", &args)
+                line("TEXT_WITH_PERCENTAGE_BAR", &args)
             }
             Self::Counts {
                 text,
@@ -106,7 +106,7 @@ impl Command {
             } => {
                 let mut args = vec![escape(text), current.to_string(), total.to_string()];
                 push_optional_tail(&mut args, bottom_text.as_deref(), screen.as_deref());
-                line("COUNTS", &args)
+                line("TEXT_WITH_COUNTS", &args)
             }
             Self::RenderImage { path } => line("RENDER_IMAGE", &[path_arg(path)]),
             Self::ExitApp => line("EXIT_APP", &[]),
@@ -180,19 +180,19 @@ mod tests {
     fn progress_bar_forms() {
         assert_eq!(
             bar(40, None, None),
-            r#"{"cmd":"PROGRESS_BAR","args":["Scarico","40"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40"]}"#
         );
         assert_eq!(
             bar(40, Some("sotto"), None),
-            r#"{"cmd":"PROGRESS_BAR","args":["Scarico","40","sotto"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","sotto"]}"#
         );
         assert_eq!(
             bar(40, Some("sotto"), Some("main")),
-            r#"{"cmd":"PROGRESS_BAR","args":["Scarico","40","sotto","main"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","sotto","main"]}"#
         );
         assert_eq!(
             bar(40, None, Some("main")),
-            r#"{"cmd":"PROGRESS_BAR","args":["Scarico","40","","main"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","40","","main"]}"#
         );
     }
 
@@ -200,7 +200,7 @@ mod tests {
     fn progress_bar_clamps_to_100() {
         assert_eq!(
             bar(137, None, None),
-            r#"{"cmd":"PROGRESS_BAR","args":["Scarico","100"]}"#
+            r#"{"cmd":"TEXT_WITH_PERCENTAGE_BAR","args":["Scarico","100"]}"#
         );
     }
 
@@ -208,19 +208,19 @@ mod tests {
     fn counts_forms() {
         assert_eq!(
             counts(None, None),
-            r#"{"cmd":"COUNTS","args":["Giochi","3","20"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20"]}"#
         );
         assert_eq!(
             counts(Some("sotto"), None),
-            r#"{"cmd":"COUNTS","args":["Giochi","3","20","sotto"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","sotto"]}"#
         );
         assert_eq!(
             counts(None, Some("main")),
-            r#"{"cmd":"COUNTS","args":["Giochi","3","20","","main"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","","main"]}"#
         );
         assert_eq!(
             counts(Some("sotto"), Some("main")),
-            r#"{"cmd":"COUNTS","args":["Giochi","3","20","sotto","main"]}"#
+            r#"{"cmd":"TEXT_WITH_COUNTS","args":["Giochi","3","20","sotto","main"]}"#
         );
     }
 
