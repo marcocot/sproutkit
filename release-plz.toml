@@ -1,0 +1,7 @@
+[workspace]
+semver_check = true
+git_release_enable = true
+
+[[package]]
+name = "hello-sprout"
+release = false
