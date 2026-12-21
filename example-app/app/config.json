@@ -1,0 +1,7 @@
+{
+  "label": "Hello Sprout",
+  "icon": "icon.png",
+  "launch": "launch.sh",
+  "description": "Counts to 20 on spruce's own screens",
+  "hideInSimpleMode": false
+}

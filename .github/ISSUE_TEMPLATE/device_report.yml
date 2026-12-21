@@ -1,0 +1,46 @@
+name: Device report
+description: Tell us how Hello Sprout ran on your handheld
+labels: [device-report]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: TrimUI Smart Pro S
+    validations:
+      required: true
+  - type: input
+    id: spruce
+    attributes:
+      label: spruce version
+      description: Settings, then "About this Device".
+      placeholder: "4.7.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: screens
+    attributes:
+      label: Hello Sprout screens that worked
+      description: Tick each one that looked and behaved as described in example-app/README.md.
+      options:
+        - label: Splash screen
+        - label: '"Count to 20?" prompt, answered with A'
+        - label: '"Count to 20?" prompt, answered with B'
+        - label: Progress bar
+        - label: Final screen, dismissed with A
+  - type: dropdown
+    id: remap
+    attributes:
+      label: Remapped A and B in the Button Remapper
+      description: Did the prompt follow the new mapping?
+      options:
+        - Worked
+        - Did not work
+        - Not tried
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that looked wrong, and the end of spruce.log if something failed.
