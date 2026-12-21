@@ -3,6 +3,7 @@
 //!
 //! This crate is unofficial and not affiliated with the spruce team.
 
+mod input;
 mod wire;
 
 #[cfg(target_os = "linux")]
@@ -10,6 +11,7 @@ mod display;
 #[cfg(target_os = "linux")]
 mod pyui;
 
+pub use input::{KeyCode, KeyPress, KeySet};
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]
