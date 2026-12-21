@@ -17,6 +17,8 @@ say so, and someone with a device can pick it up.
 ## Checklist
 
 - [ ] `cargo fmt --all --check` passes
-- [ ] `cargo clippy --workspace --all-targets -- -D warnings` passes
-- [ ] `cargo test --workspace` passes
+- [ ] `cargo clippy --workspace --all-targets --locked -- -D warnings` passes
+- [ ] `cargo test --workspace --locked` passes
+- [ ] `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace --locked` passes
+- [ ] `shellcheck launcher/launch.sh example-app/build-app.sh tests/contract/*.sh` passes
 - [ ] The title is a Conventional Commit (`feat:`, `fix:`, `docs:` ...), because it becomes the squash commit
