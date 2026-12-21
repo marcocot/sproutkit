@@ -1,7 +1,7 @@
 # sproutkit
 
 [![CI](https://github.com/marcocot/sproutkit/actions/workflows/ci.yml/badge.svg)](https://github.com/marcocot/sproutkit/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/marcocot/sproutkit/graph/badge.svg)](https://codecov.io/gh/marcocot/sproutkit)
+[![Coverage](https://coveralls.io/repos/github/marcocot/sproutkit/badge.svg?branch=main)](https://coveralls.io/github/marcocot/sproutkit?branch=main)
 [![crates.io](https://img.shields.io/crates/v/sproutkit)](https://crates.io/crates/sproutkit)
 [![docs.rs](https://img.shields.io/docsrs/sproutkit)](https://docs.rs/sproutkit)
 [![License](https://img.shields.io/crates/l/sproutkit)](#license)
