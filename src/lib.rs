@@ -15,16 +15,19 @@
 //! ```no_run
 //! # #[cfg(target_os = "linux")]
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use std::{thread::sleep, time::Duration};
 //! use sproutkit::{Confirmation, SpruceEnvironment};
 //!
-//! // spruce's launcher exports the variables this reads.
 //! let env = SpruceEnvironment::from_process_env()?;
 //! let screen = env.screen();
 //! let mut prompt = env.prompt()?;
 //!
-//! screen.message("Count to 20?")?;
+//! screen.message("Count to 20?\nA for yes, B for no")?;
 //! if prompt.confirm(None)? == Confirmation::Confirmed {
-//!     screen.progress("Counting", 100, Some("20/20"))?;
+//!     for step in 0..=20u8 {
+//!         screen.progress("Counting", step * 5, None)?;
+//!         sleep(Duration::from_millis(250));
+//!     }
 //! }
 //! # Ok(())
 //! # }

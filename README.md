@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/crates/l/sproutkit)](#license)
 [![MSRV](https://img.shields.io/badge/rustc-1.85+-blue)](Cargo.toml)
 
-sproutkit lets a Rust program running on a spruceOS handheld use spruce's own screens. spruce draws its menus and dialogs with a Python UI called PyUI, which takes commands over a local socket. This crate sends those commands (messages, images with a caption, progress bars, counters), reads the buttons from the input device, and keeps the device awake during long work.
+sproutkit lets a Rust program running on a spruceOS handheld use spruce's own screens. spruce draws its menus and dialogs with a Python UI called PyUI, which takes commands over a local socket. This crate sends those commands (messages, images with a caption, progress bars, counters), reads the buttons from the input device, and provides a guard that keeps the device awake during long work.
 
 sproutkit is unofficial. It is not affiliated with or endorsed by the spruce team.
 
@@ -26,6 +26,7 @@ cargo add sproutkit
 ```
 
 ```rust,no_run
+use std::{thread::sleep, time::Duration};
 use sproutkit::{Confirmation, SpruceEnvironment};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -35,11 +36,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     screen.message("Count to 20?\nA for yes, B for no")?;
     if prompt.confirm(None)? == Confirmation::Confirmed {
-        screen.progress("Counting", 100, Some("20/20"))?;
+        for step in 0..=20u8 {
+            screen.progress("Counting", step * 5, None)?;
+            sleep(Duration::from_millis(250));
+        }
     }
     Ok(())
 }
 ```
+
+This runs on the handheld, on Linux. [`examples/`](examples/) shows how to gate `main` with `cfg` so the same file also builds on macOS.
 
 `from_process_env` reads variables that spruce's launcher exports, so the program has to be started through `launch.sh`. The app is a folder on the SD card:
 
