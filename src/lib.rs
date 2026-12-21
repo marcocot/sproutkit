@@ -3,6 +3,7 @@
 //!
 //! This crate is unofficial and not affiliated with the spruce team.
 
+mod awake;
 mod environment;
 mod input;
 mod wire;
@@ -12,6 +13,7 @@ mod display;
 #[cfg(target_os = "linux")]
 mod pyui;
 
+pub use awake::KeepAwake;
 pub use environment::{EnvironmentError, SpruceEnvironment};
 pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeySet, KeySource, Prompt};
 
