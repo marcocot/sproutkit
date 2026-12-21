@@ -29,9 +29,11 @@ pub struct SpruceEnvironment {
     pub hosted: bool,
     /// The evdev device that delivers the buttons.
     pub event_path: PathBuf,
-    /// The keys that confirm.
+    /// The keys that confirm, which the launcher reads from spruce's
+    /// `buttons_acting_as 1`.
     pub confirm_keys: KeySet,
-    /// The keys that cancel.
+    /// The keys that cancel, which the launcher reads from spruce's
+    /// `buttons_acting_as 2`.
     pub cancel_keys: KeySet,
     /// The Start key, when the device has one.
     pub start_key: Option<KeyCode>,

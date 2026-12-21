@@ -58,7 +58,7 @@ A change to the screens, the buttons or the launcher should be tried on a real h
 1. Install `HelloSprout` as described in [`example-app/README.md`](example-app/README.md).
 2. Check each screen: the splash, the "Count to 20?" prompt, the progress bar and the final message.
 3. Press each button. A confirms, B cancels, and the app exits on A at the end.
-4. Swap A and B in spruce's settings and repeat. The prompt should follow the swap.
-5. Leave the device idle during the progress bar. It must not power off before the count finishes.
+4. Remap A and B in the Button Remapper and repeat. The prompt should follow the new mapping.
+5. Set spruce's idle shutdown to its shortest value, and make the count last longer than that with `HELLO_SPROUT_STEP_MS` (see [`example-app/README.md`](example-app/README.md#test-the-idle-shutdown)). Leave the device alone during the count. It must not power off before the count finishes.
 
 Say in the pull request which device and spruce version you used.

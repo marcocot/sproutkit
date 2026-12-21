@@ -15,6 +15,8 @@ sproutkit is unofficial. It is not affiliated with or endorsed by the spruce tea
 
 It needs spruce 4.7.0 or newer. The launcher checks the version and shows a message on older releases instead of starting your app.
 
+0.1.0 was checked against spruce 4.7.0 (contract suite, and on a TrimUI Smart Pro S).
+
 The TrimUI Smart Pro S is the only device it has been tested on. Other spruce devices are untested; the Miyoo A30 is built in CI but has not been run. The Miyoo Mini is not supported. Screens and buttons work on Linux only. The protocol types also build on macOS, so you can work on them there.
 
 If you try it on another device, please fill in a [device report](https://github.com/marcocot/sproutkit/issues/new?template=device_report.yml).
@@ -59,7 +61,7 @@ App/MyApp/
   my-app
 ```
 
-`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher also keeps the app's stderr in `<binary>.log` next to it, overwritten on every start. The launcher sets the message port, the input device and the confirm and cancel buttons, which follow spruce's A/B swap setting. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
+`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher also keeps the app's stderr in `<binary>.log` next to it, overwritten on every start. The launcher sets the message port, the input device and the confirm and cancel buttons. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
 
 ## Not covered yet
 

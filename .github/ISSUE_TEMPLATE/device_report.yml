@@ -29,10 +29,10 @@ body:
         - label: Progress bar
         - label: Final screen, dismissed with A
   - type: dropdown
-    id: swap
+    id: remap
     attributes:
-      label: Swapped A and B in spruce settings
-      description: Did the prompt follow the swap?
+      label: Remapped A and B in the Button Remapper
+      description: Did the prompt follow the new mapping?
       options:
         - Worked
         - Did not work
