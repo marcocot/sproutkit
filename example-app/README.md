@@ -1,0 +1,91 @@
+# Hello Sprout
+
+Hello Sprout is a small spruceOS app written with sproutkit. It shows a splash screen, asks whether to count to 20, counts on a progress bar, and waits for you to press A. This guide takes you from the source to the app running on a handheld.
+
+The steps were written for spruce 4.7.0 and a TrimUI Smart Pro S. For another device, only the build target changes.
+
+## What you need
+
+- Rust, installed with [rustup](https://rustup.rs).
+- Docker or Podman. `cross` runs the build inside a container that has the right cross compiler.
+- `cross`: `cargo install cross --locked`
+- `zip`, from your package manager.
+- A handheld running spruce 4.7.0 or newer. To check, open Settings, then "About this Device". The "Spruce version" line shows it. On an older version the launcher shows a message and exits.
+
+## Build
+
+From the root of this repository:
+
+```sh
+./example-app/build-app.sh
+```
+
+The default target is `aarch64-unknown-linux-musl`, which is right for the TrimUI Smart Pro S and other 64-bit devices. For the 32-bit Miyoo A30, pass its target:
+
+```sh
+./example-app/build-app.sh armv7-unknown-linux-musleabihf
+```
+
+The first run downloads the build container, which takes a few minutes. The script then prints the path of the finished folder, `target/app/HelloSprout`. It also writes `target/app/HelloSprout-<target>.zip` with the same content.
+
+The folder holds `launch.sh`, `config.json`, `icon.png` and the `hello-sprout` binary. `launch.sh` is `launcher/launch.sh` with the binary's name filled in.
+
+## Copy it to the card
+
+spruce lists every folder in `App/` on the SD card. Put `HelloSprout` there.
+
+### With a card reader
+
+1. Switch the handheld off and take out the SD card that holds spruce.
+2. Copy the `target/app/HelloSprout` folder into the `App/` folder at the root of the card. You can also unzip the zip there.
+3. Eject the card, put it back and switch the handheld on.
+
+### Over Wi-Fi
+
+1. On the handheld, connect to Wi-Fi. Open Settings, press X to reach Network Settings, and turn on "Enable SSH". The description there shows the address to use.
+2. Find the handheld's IP address, for example in your router's device list.
+3. From this repository, run:
+
+   ```sh
+   scp -O -r target/app/HelloSprout spruce@<handheld-ip>:/mnt/SDCARD/App/
+   ```
+
+   The password is `happygaming`, the default for every spruce install. Change it if you leave SSH on, since anyone on your network can use the default.
+
+`scp -O` is needed because spruce's SSH server has no SFTP support, and recent `scp` versions use SFTP unless you ask for the old protocol.
+
+## Run it
+
+Open the Apps menu and pick "Hello Sprout". You should see:
+
+1. The sprout icon with the text "Hello Sprout" for two seconds.
+2. The question "Count to 20?". Press A to say yes or B to say no. B shows "Maybe next time" and returns to the menu.
+3. A progress bar that goes from 1/20 to 20/20 in ten seconds. The handheld stays awake while it counts.
+4. "Done counting!". Press A to return to the menu.
+
+## When it doesn't start
+
+spruce writes a log to `/mnt/SDCARD/Saves/spruce/spruce.log` on the card. Look for the line that starts with `Running:`, then at what follows. If the app never appears in the menu, check that the folder is `App/HelloSprout` and that `config.json` is inside it.
+
+To see what the app prints on stderr, turn on SSH as above, log in with `ssh spruce@<handheld-ip>`, and run the launcher by hand:
+
+```sh
+cd /mnt/SDCARD/App/HelloSprout
+./launch.sh
+```
+
+The usual causes:
+
+- Wrong architecture. A 64-bit binary does not run on a 32-bit device. The error is `Exec format error` or `not found`. Rebuild with the right target.
+- The binary isn't executable. spruce runs `chmod a+x` on `launch.sh` before it starts it, but the binary is started by `launch.sh` and nothing changes its mode. A copy to a FAT card from some systems drops the executable bit, which gives `Permission denied` at the last line of `launch.sh`. Fix it over SSH with `chmod +x /mnt/SDCARD/App/HelloSprout/hello-sprout`.
+- spruce older than 4.7.0. The launcher shows "This app needs spruce 4.7.0 or newer." and exits.
+
+If you run `hello-sprout` over SSH without the launcher, it exits with status 2 and prints which environment variable is missing. The launcher sets those variables.
+
+## Make your own app
+
+1. Copy `example-app/` into your own project, or start a new crate that depends on `sproutkit`.
+2. Rename the crate in its `Cargo.toml`.
+3. Change `BINARY` and `APP` in `build-app.sh`. The script writes the binary's name into `APP_BINARY` in `launch.sh`.
+4. Replace `icon.png` and edit `label` and `description` in `config.json`.
+5. Write your logic in `src/main.rs`. The other examples in `examples/` show each screen on its own.

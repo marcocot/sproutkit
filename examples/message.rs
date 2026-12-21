@@ -1,6 +1,7 @@
 //! Shows one message on spruce's own screen for three seconds.
 //!
-//! Run it from spruce's launcher, which sets up its environment; see example-app/ for how to package it.
+//! Run it from spruce's launcher, which sets up its environment; see example-app/ for how to
+//! package it.
 
 #[cfg(target_os = "linux")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {

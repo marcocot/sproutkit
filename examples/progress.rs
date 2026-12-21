@@ -1,6 +1,10 @@
 //! Fills a progress bar over five seconds while keeping the device awake.
 //!
-//! Run it from spruce's launcher, which sets up its environment; see example-app/ for how to package it.
+//! Run it from spruce's launcher, which sets up its environment; see example-app/ for how to
+//! package it.
+
+#[cfg(target_os = "linux")]
+const STEPS: u8 = 20;
 
 #[cfg(target_os = "linux")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -10,8 +14,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let screen = env.screen();
     let _awake = sproutkit::KeepAwake::start("progress-example")?;
 
-    for step in 0..=20u8 {
-        screen.progress("Working", step * 5, Some(&format!("{step}/20")))?;
+    for step in 0..=STEPS {
+        screen.progress(
+            "Working",
+            step * (100 / STEPS),
+            Some(&format!("{step}/{STEPS}")),
+        )?;
         sleep(Duration::from_millis(250));
     }
     Ok(())
