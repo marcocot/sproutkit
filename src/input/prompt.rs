@@ -6,6 +6,10 @@ const PRESSED: i32 = 1;
 
 /// Waits for the player to answer a question with the device's buttons.
 ///
+/// A press that arrives between opening the device and calling
+/// [`Prompt::confirm`] is still queued and counts, so open the device right
+/// before asking.
+///
 /// ```no_run
 /// # #[cfg(target_os = "linux")]
 /// # fn main() -> Result<(), sproutkit::InputError> {
@@ -101,7 +105,10 @@ impl<S: KeySource> Prompt<S> {
     ///
     /// Returns [`InputError::Disconnected`] when the source stops delivering.
     pub fn acknowledge(&mut self) -> Result<(), InputError> {
-        while let Some(press) = self.source.next_press(None)? {
+        loop {
+            let Some(press) = self.source.next_press(None)? else {
+                continue;
+            };
             let dismissed = (press.value == PRESSED
                 && (self.confirm.contains(press.code) || self.cancel.contains(press.code)))
                 || self.start == Some(press.code);
@@ -109,7 +116,6 @@ impl<S: KeySource> Prompt<S> {
                 return Ok(());
             }
         }
-        Ok(())
     }
 }
 
@@ -211,6 +217,47 @@ mod tests {
     fn start_release_acknowledges() {
         let mut prompt = prompt(vec![Ok(Some(press(999, 1))), Ok(Some(press(START, 0)))]);
         prompt.acknowledge().unwrap();
+        assert!(prompt.source.0.is_empty());
+    }
+
+    #[test]
+    fn acknowledge_on_a_press() {
+        let mut prompt = prompt(vec![Ok(Some(press(A, 1)))]);
+        prompt.acknowledge().unwrap();
+    }
+
+    #[test]
+    fn acknowledge_ignores_a_release_of_a_confirm_key() {
+        let mut prompt = prompt(vec![Ok(Some(press(A, 0)))]);
+        assert!(matches!(
+            prompt.acknowledge(),
+            Err(InputError::Disconnected)
+        ));
+    }
+
+    #[test]
+    fn acknowledge_keeps_waiting_after_a_timeout() {
+        let mut prompt = prompt(vec![Ok(None), Ok(Some(press(B, 1)))]);
+        prompt.acknowledge().unwrap();
+        assert!(prompt.source.0.is_empty());
+    }
+
+    #[test]
+    fn same_key_in_both_sets_confirms() {
+        let mut prompt = Prompt::new(
+            FakeSource(vec![Ok(Some(press(A, 1)))].into()),
+            keys(A),
+            keys(A),
+            None,
+        )
+        .unwrap();
+        assert_eq!(prompt.confirm(None).unwrap(), Confirmation::Confirmed);
+    }
+
+    #[test]
+    fn repeat_does_not_confirm() {
+        let mut prompt = prompt(vec![Ok(Some(press(A, 2))), Ok(Some(press(B, 1)))]);
+        assert_eq!(prompt.confirm(None).unwrap(), Confirmation::Cancelled);
     }
 
     #[test]
