@@ -1,0 +1,240 @@
+use std::path::PathBuf;
+
+use super::EnvironmentError;
+#[cfg(target_os = "linux")]
+use crate::{EventDevice, InputError, MessageSocket, Prompt, Screen};
+use crate::{KeyCode, KeySet};
+
+const MESSAGE_PORT: &str = "PYUI_MESSAGE_PORT";
+const HOSTS_MESSAGES: &str = "PYUI_HOSTS_MESSAGES";
+const EVENT_PATH: &str = "EVENT_PATH_READ_INPUTS_SPRUCE";
+const CONFIRM_KEYS: &str = "SPROUTKIT_CONFIRM_KEYS";
+const CANCEL_KEYS: &str = "SPROUTKIT_CANCEL_KEYS";
+const START_KEY: &str = "B_START";
+const DEFAULT_MESSAGE_PORT: u16 = 50980;
+
+/// The settings spruce's launcher exports to the apps it starts.
+#[derive(Debug, Clone)]
+pub struct SpruceEnvironment {
+    /// The port of `PyUI`'s message socket.
+    pub message_port: u16,
+    /// Whether `PyUI` is running and listening for messages.
+    pub hosted: bool,
+    /// The evdev device that delivers the buttons.
+    pub event_path: PathBuf,
+    /// The keys that confirm.
+    pub confirm_keys: KeySet,
+    /// The keys that cancel.
+    pub cancel_keys: KeySet,
+    /// The Start key, when the device has one.
+    pub start_key: Option<KeyCode>,
+}
+
+impl SpruceEnvironment {
+    /// Reads the settings from the process environment.
+    ///
+    /// # Errors
+    ///
+    /// See [`SpruceEnvironment::from_vars`].
+    pub fn from_process_env() -> Result<Self, EnvironmentError> {
+        Self::from_vars(|name| std::env::var(name).ok())
+    }
+
+    /// Reads the settings through `get`, which looks a variable up by name.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`EnvironmentError::Missing`] for an absent or empty required
+    /// variable, [`EnvironmentError::InvalidPort`] for a bad port, and
+    /// [`EnvironmentError::UnsupportedInputMapping`] when a keys variable
+    /// holds no numeric key codes.
+    pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Result<Self, EnvironmentError> {
+        let message_port = match get(MESSAGE_PORT) {
+            None => DEFAULT_MESSAGE_PORT,
+            Some(value) => value
+                .trim()
+                .parse()
+                .map_err(|_| EnvironmentError::InvalidPort { value })?,
+        };
+        let hosted = get(HOSTS_MESSAGES).is_some_and(|value| !value.is_empty());
+        let event_path = required(&get, EVENT_PATH)?.into();
+        let confirm_keys = key_set(&get, CONFIRM_KEYS)?;
+        let cancel_keys = key_set(&get, CANCEL_KEYS)?;
+        let start_key = get(START_KEY).and_then(|value| KeyCode::parse_spruce(&value));
+        Ok(Self {
+            message_port,
+            hosted,
+            event_path,
+            confirm_keys,
+            cancel_keys,
+            start_key,
+        })
+    }
+
+    /// Returns a screen that talks to `PyUI` on the exported port.
+    #[cfg(target_os = "linux")]
+    #[must_use]
+    pub fn screen(&self) -> Screen {
+        Screen::new(MessageSocket::new(self.message_port))
+    }
+
+    /// Opens the input device and returns a prompt over the exported keys.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InputError::Open`] when the device cannot be opened.
+    #[cfg(target_os = "linux")]
+    pub fn prompt(&self) -> Result<Prompt<EventDevice>, InputError> {
+        Prompt::new(
+            EventDevice::open(&self.event_path)?,
+            self.confirm_keys.clone(),
+            self.cancel_keys.clone(),
+            self.start_key,
+        )
+    }
+}
+
+fn required(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+) -> Result<String, EnvironmentError> {
+    get(variable)
+        .filter(|value| !value.is_empty())
+        .ok_or(EnvironmentError::Missing { variable })
+}
+
+fn key_set(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+) -> Result<KeySet, EnvironmentError> {
+    let value = required(get, variable)?;
+    let keys = KeySet::parse_list(&value);
+    if keys.is_empty() {
+        return Err(EnvironmentError::UnsupportedInputMapping { variable, value });
+    }
+    Ok(keys)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+
+    fn vars(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let map: HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect();
+        move |name| map.get(name).cloned()
+    }
+
+    const BASE: [(&str, &str); 3] = [
+        ("EVENT_PATH_READ_INPUTS_SPRUCE", "/dev/input/event4"),
+        ("SPROUTKIT_CONFIRM_KEYS", "1 305"),
+        ("SPROUTKIT_CANCEL_KEYS", "1 304"),
+    ];
+
+    fn with(extra: &[(&'static str, &'static str)]) -> Vec<(&'static str, &'static str)> {
+        let mut all = BASE.to_vec();
+        all.extend_from_slice(extra);
+        all
+    }
+
+    #[test]
+    fn port_defaults_to_50980() {
+        let env = SpruceEnvironment::from_vars(vars(&BASE)).unwrap();
+        assert_eq!(env.message_port, 50980);
+        assert!(!env.hosted);
+        assert_eq!(env.start_key, None);
+    }
+
+    #[test]
+    fn hosted_when_var_set() {
+        let env = SpruceEnvironment::from_vars(vars(&with(&[
+            ("PYUI_HOSTS_MESSAGES", "1"),
+            ("PYUI_MESSAGE_PORT", "4242"),
+        ])))
+        .unwrap();
+        assert!(env.hosted);
+        assert_eq!(env.message_port, 4242);
+    }
+
+    #[test]
+    fn missing_event_path() {
+        let err = SpruceEnvironment::from_vars(vars(&BASE[1..])).unwrap_err();
+        assert_eq!(
+            err,
+            EnvironmentError::Missing {
+                variable: "EVENT_PATH_READ_INPUTS_SPRUCE"
+            }
+        );
+    }
+
+    #[test]
+    fn bad_port() {
+        for value in ["abc", "70000", "-1", ""] {
+            let err = SpruceEnvironment::from_vars(vars(&with(&[("PYUI_MESSAGE_PORT", value)])))
+                .unwrap_err();
+            assert_eq!(
+                err,
+                EnvironmentError::InvalidPort {
+                    value: value.into()
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn miyoo_names_unsupported() {
+        let pairs = [
+            ("EVENT_PATH_READ_INPUTS_SPRUCE", "/dev/input/event0"),
+            ("SPROUTKIT_CONFIRM_KEYS", "A"),
+            ("SPROUTKIT_CANCEL_KEYS", "B"),
+        ];
+        let err = SpruceEnvironment::from_vars(vars(&pairs)).unwrap_err();
+        assert_eq!(
+            err,
+            EnvironmentError::UnsupportedInputMapping {
+                variable: "SPROUTKIT_CONFIRM_KEYS",
+                value: "A".into()
+            }
+        );
+    }
+
+    #[test]
+    fn smart_pro_s_values_parse() {
+        let env = SpruceEnvironment::from_vars(vars(&with(&[("B_START", "1 315")]))).unwrap();
+        assert_eq!(env.event_path, PathBuf::from("/dev/input/event4"));
+        assert!(env.confirm_keys.contains(KeyCode::new(305)));
+        assert!(env.cancel_keys.contains(KeyCode::new(304)));
+        assert_eq!(env.start_key, Some(KeyCode::new(315)));
+    }
+
+    #[test]
+    fn trailing_semicolon_is_fine() {
+        let pairs = [
+            ("EVENT_PATH_READ_INPUTS_SPRUCE", "/dev/input/event4"),
+            ("SPROUTKIT_CONFIRM_KEYS", "1 305;"),
+            ("SPROUTKIT_CANCEL_KEYS", "1 304"),
+        ];
+        let env = SpruceEnvironment::from_vars(vars(&pairs)).unwrap();
+        assert_eq!(env.confirm_keys.len(), 1);
+    }
+
+    #[test]
+    fn empty_keys_variable_is_missing() {
+        let pairs = [
+            ("EVENT_PATH_READ_INPUTS_SPRUCE", "/dev/input/event4"),
+            ("SPROUTKIT_CONFIRM_KEYS", ""),
+            ("SPROUTKIT_CANCEL_KEYS", "1 304"),
+        ];
+        let err = SpruceEnvironment::from_vars(vars(&pairs)).unwrap_err();
+        assert_eq!(
+            err,
+            EnvironmentError::Missing {
+                variable: "SPROUTKIT_CONFIRM_KEYS"
+            }
+        );
+    }
+}

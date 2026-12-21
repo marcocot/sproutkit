@@ -3,6 +3,7 @@
 //!
 //! This crate is unofficial and not affiliated with the spruce team.
 
+mod environment;
 mod input;
 mod wire;
 
@@ -11,6 +12,7 @@ mod display;
 #[cfg(target_os = "linux")]
 mod pyui;
 
+pub use environment::{EnvironmentError, SpruceEnvironment};
 pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeySet, KeySource, Prompt};
 
 #[cfg(target_os = "linux")]
