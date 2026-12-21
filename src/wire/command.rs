@@ -4,6 +4,7 @@ use super::escaped_text::escape;
 
 /// A screen or update that spruce's `PyUI` can show.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Command {
     /// A full-screen message with centred text.
     Message {

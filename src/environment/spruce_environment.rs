@@ -17,7 +17,11 @@ const DEFAULT_MESSAGE_PORT: u16 = 50980;
 ///
 /// `launcher/launch.sh` sets the variables this reads; an app started any other
 /// way fails with [`EnvironmentError::Missing`].
+///
+/// The fields are public to read. Build one with
+/// [`SpruceEnvironment::from_process_env`] or [`SpruceEnvironment::from_vars`].
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct SpruceEnvironment {
     /// The port of `PyUI`'s message socket.
     pub message_port: u16,

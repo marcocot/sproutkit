@@ -47,7 +47,7 @@ mod pyui;
 
 pub use awake::KeepAwake;
 pub use environment::{EnvironmentError, SpruceEnvironment};
-pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeySet, KeySource, Prompt};
+pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeyRole, KeySet, KeySource, Prompt};
 
 #[cfg(target_os = "linux")]
 pub use input::EventDevice;

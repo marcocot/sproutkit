@@ -1,5 +1,6 @@
 /// Why a command could not be delivered to `PyUI`.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum TransportError {
     /// Nothing is listening on the message port, so `PyUI` is not running or not hosting.
     #[error("nothing is listening on PyUI message port {port}")]

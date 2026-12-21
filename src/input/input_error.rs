@@ -1,8 +1,11 @@
 use std::io;
 use std::path::PathBuf;
 
+use super::KeyRole;
+
 /// Why reading keys failed.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum InputError {
     /// The input device could not be opened.
     #[error("cannot open input device {}", path.display())]
@@ -19,7 +22,7 @@ pub enum InputError {
     /// A key set holds no usable keys.
     #[error("no usable keys configured for the {role} role")]
     NoUsableKeys {
-        /// The role with no keys, `"confirm"` or `"cancel"`.
-        role: &'static str,
+        /// The role with no keys.
+        role: KeyRole,
     },
 }

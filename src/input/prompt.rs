@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use super::{Confirmation, InputError, KeyCode, KeySet, KeySource};
+use super::{Confirmation, InputError, KeyCode, KeyRole, KeySet, KeySource};
 
 const PRESSED: i32 = 1;
 
@@ -51,10 +51,14 @@ impl<S: KeySource> Prompt<S> {
         start: Option<KeyCode>,
     ) -> Result<Self, InputError> {
         if confirm.is_empty() {
-            return Err(InputError::NoUsableKeys { role: "confirm" });
+            return Err(InputError::NoUsableKeys {
+                role: KeyRole::Confirm,
+            });
         }
         if cancel.is_empty() {
-            return Err(InputError::NoUsableKeys { role: "cancel" });
+            return Err(InputError::NoUsableKeys {
+                role: KeyRole::Cancel,
+            });
         }
         Ok(Self {
             source,
@@ -270,7 +274,25 @@ mod tests {
         );
         assert!(matches!(
             result,
-            Err(InputError::NoUsableKeys { role: "confirm" })
+            Err(InputError::NoUsableKeys {
+                role: KeyRole::Confirm
+            })
+        ));
+    }
+
+    #[test]
+    fn empty_cancel_set_is_rejected() {
+        let result = Prompt::new(
+            FakeSource(VecDeque::new()),
+            keys(A),
+            KeySet::default(),
+            None,
+        );
+        assert!(matches!(
+            result,
+            Err(InputError::NoUsableKeys {
+                role: KeyRole::Cancel
+            })
         ));
     }
 }

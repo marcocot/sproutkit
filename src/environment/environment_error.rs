@@ -1,5 +1,6 @@
 /// Why the launcher's environment could not be read.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EnvironmentError {
     /// A required variable is absent or empty.
     #[error("{variable} is not set; start the app from spruce's launcher")]
