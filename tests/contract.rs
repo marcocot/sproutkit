@@ -12,13 +12,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use sproutkit::{Command, MessageSocket};
 
-const TEXTS: [&str; 8] = [
+const TEXTS: [&str; 9] = [
     "plain",
     "ends with a newline\n",
     "two lines\\nsecond line",
     "C:\\new",
     "she said \"hello\"",
     "tab\there",
+    "carriage\rreturn\r\n",
     "caf\u{e9} and na\u{ef}ve",
     "back\\slash and \"quotes\" and caf\u{e9}\\n",
 ];
@@ -30,6 +31,8 @@ const IMAGE: &str = "/mnt/SDCARD/App/My App/icon.png";
 const MESSAGE: &str = r#". "$EXTRACTED"; display_message "$(printf '{"cmd":"MESSAGE","args":["%s"]}' "$(json_escape "$1")")""#;
 const IMAGE_ABRIDGED: &str = r#". "$EXTRACTED"; display_image_and_text "$1" "$2""#;
 const IMAGE_FULL: &str = r#". "$EXTRACTED"; display_image_and_text "$1" 50 10 "$2" 80"#;
+// spruce has no helper for RENDER_IMAGE; this is the call `App/RandomGame/launch.sh` makes.
+const RENDER_IMAGE: &str = r#". "$EXTRACTED"; display_message "$(printf '{"cmd":"RENDER_IMAGE","args":["%s"]}' "$(json_escape "$1")")""#;
 const BAR_TWO: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42"#;
 const BAR_THREE: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42 "$2""#;
 const BAR_FOUR: &str =
@@ -190,6 +193,17 @@ fn progress_bar_matches_spruce() {
                 screen: Some("otaDownload".into()),
             };
             assert_same(extracted, BAR_FOUR, &[text, text], &four);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs SPROUTKIT_SPRUCE_HELPERS"]
+fn render_image_matches_spruce() {
+    with_spruce(|extracted| {
+        for path in std::iter::once(IMAGE).chain(TEXTS) {
+            let command = Command::RenderImage { path: path.into() };
+            assert_same(extracted, RENDER_IMAGE, &[path], &command);
         }
     });
 }
