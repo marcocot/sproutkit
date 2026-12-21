@@ -1,8 +1,8 @@
-#![cfg(target_os = "linux")]
 //! Proves the bytes sproutkit sends equal the bytes spruce's own shell functions send.
 //!
 //! Needs a fetched `helperFunctions.sh` (see `tests/contract/fetch-spruce.sh`) in
 //! `SPROUTKIT_SPRUCE_HELPERS`, plus `busybox` and `python3` on `PATH`.
+#![cfg(target_os = "linux")]
 
 mod common;
 

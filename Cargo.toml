@@ -7,7 +7,6 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/marcocot/sproutkit"
 description = "Unofficial toolkit for writing spruceOS apps in Rust with spruce's own UI"
 documentation = "https://docs.rs/sproutkit"
-homepage = "https://github.com/marcocot/sproutkit"
 readme = "README.md"
 keywords = ["spruceos", "handheld", "retro", "pyui", "embedded"]
 categories = ["embedded", "gui", "os::linux-apis"]

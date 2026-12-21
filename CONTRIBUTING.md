@@ -32,10 +32,12 @@ SPROUTKIT_SPRUCE_HELPERS=target/spruce/v4.7.0/helperFunctions.sh \
   cargo test --test contract -- --include-ignored --nocapture
 ```
 
-The uinput suite drives the button code with a virtual gamepad. It needs write access to `/dev/uinput`:
+The uinput suite drives the button code with a virtual gamepad. It needs write access to `/dev/uinput`, and read access to the event node udev creates for the pad, which is root-only by default. CI installs a udev rule for that; do the same locally (or run the tests with `sudo`):
 
 ```sh
 sudo modprobe uinput && sudo chmod 666 /dev/uinput
+echo 'KERNEL=="event*", SUBSYSTEM=="input", MODE="0666"' | sudo tee /etc/udev/rules.d/99-sproutkit-uinput.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
 SPROUTKIT_UINPUT=1 cargo test --test uinput -- --include-ignored --nocapture
 ```
 

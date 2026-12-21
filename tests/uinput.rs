@@ -1,7 +1,7 @@
-#![cfg(target_os = "linux")]
 //! Drives `EventDevice` and `Prompt` with a virtual gamepad made through uinput.
 //!
 //! Needs write access to `/dev/uinput` and `SPROUTKIT_UINPUT=1`.
+#![cfg(target_os = "linux")]
 
 use std::path::PathBuf;
 use std::thread::sleep;
@@ -50,7 +50,7 @@ impl VirtualPad {
                 Err(error) => {
                     assert!(
                         Instant::now() < deadline,
-                        "cannot open {}: {error}",
+                        "cannot open {}: {error} (check permissions on the event node; CI installs a udev rule)",
                         self.node.display()
                     );
                     sleep(Duration::from_millis(50));

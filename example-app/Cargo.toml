@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 description = "Example spruceOS app built with sproutkit"
 
-[dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 sproutkit = { path = ".." }
 
 [lints]
