@@ -2,3 +2,5 @@
 //! instead of drawing your own.
 //!
 //! This crate is unofficial and not affiliated with the spruce team.
+
+mod wire;
