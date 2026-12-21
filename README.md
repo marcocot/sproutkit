@@ -19,6 +19,8 @@ It needs spruce 4.7.0 or newer. The launcher checks the version and shows a mess
 
 The TrimUI Smart Pro S is the only device it has been tested on. Other spruce devices are untested; the Miyoo A30 is built in CI but has not been run. The Miyoo Mini is not supported. Screens and buttons work on Linux only. The protocol types also build on macOS, so you can work on them there.
 
+spruce can also run an app from inside PyUI's menu when the app's `config.json` sets `"launchInPyUI": true`. The launcher and the crate handle that mode, but it has not been tried on a device yet, so the shipped `config.json` leaves it off.
+
 If you try it on another device, please fill in a [device report](https://github.com/marcocot/sproutkit/issues/new?template=device_report.yml).
 
 ## Quick start

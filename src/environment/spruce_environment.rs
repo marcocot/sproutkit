@@ -25,7 +25,9 @@ const DEFAULT_MESSAGE_PORT: u16 = 50980;
 pub struct SpruceEnvironment {
     /// The port of `PyUI`'s message socket.
     pub message_port: u16,
-    /// Whether `PyUI` is running and listening for messages.
+    /// Whether `PyUI`'s menu started this app itself and shows its messages,
+    /// as it does when the app's `config.json` sets `"launchInPyUI": true`.
+    /// `PyUI` then ignores [`Command::ExitApp`](crate::Command::ExitApp).
     pub hosted: bool,
     /// The evdev device that delivers the buttons.
     pub event_path: PathBuf,
