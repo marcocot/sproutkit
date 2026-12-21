@@ -4,3 +4,5 @@
 //! This crate is unofficial and not affiliated with the spruce team.
 
 mod wire;
+
+pub use wire::Command;
