@@ -1,0 +1,45 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: sproutkit version
+      description: The version in your Cargo.toml, or the commit if you build from git.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: TrimUI Smart Pro S
+    validations:
+      required: true
+  - type: input
+    id: spruce
+    attributes:
+      label: spruce version
+      description: Settings, then "About this Device".
+      placeholder: "4.7.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The end of `/mnt/SDCARD/Saves/spruce/spruce.log`, and anything your app printed to stderr.
+      render: text

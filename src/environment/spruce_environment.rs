@@ -14,6 +14,9 @@ const START_KEY: &str = "B_START";
 const DEFAULT_MESSAGE_PORT: u16 = 50980;
 
 /// The settings spruce's launcher exports to the apps it starts.
+///
+/// `launcher/launch.sh` sets the variables this reads; an app started any other
+/// way fails with [`EnvironmentError::Missing`].
 #[derive(Debug, Clone)]
 pub struct SpruceEnvironment {
     /// The port of `PyUI`'s message socket.

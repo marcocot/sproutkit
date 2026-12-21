@@ -1,7 +1,36 @@
 //! Write apps for spruceOS handhelds in Rust and show spruce's own screens
 //! instead of drawing your own.
 //!
-//! This crate is unofficial and not affiliated with the spruce team.
+//! spruce draws its menus and dialogs with a Python UI called `PyUI`, which
+//! accepts commands on a local socket. sproutkit sends those commands for you
+//! (messages, images with a caption, progress bars and counters), reads the
+//! device's buttons from the input device, and keeps the handheld awake during
+//! long work. Your app never opens a framebuffer or links a graphics library.
+//!
+//! This crate is unofficial and not affiliated with the spruce team. It
+//! supports spruce 4.7.0 and later and has been tested on the `TrimUI` Smart Pro
+//! S; other devices are untested and the Miyoo Mini is not supported. Screens
+//! and buttons work on Linux only, though the protocol types build everywhere.
+//!
+//! ```no_run
+//! # #[cfg(target_os = "linux")]
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use sproutkit::{Confirmation, SpruceEnvironment};
+//!
+//! // spruce's launcher exports the variables this reads.
+//! let env = SpruceEnvironment::from_process_env()?;
+//! let screen = env.screen();
+//! let mut prompt = env.prompt()?;
+//!
+//! screen.message("Count to 20?")?;
+//! if prompt.confirm(None)? == Confirmation::Confirmed {
+//!     screen.progress("Counting", 100, Some("20/20"))?;
+//! }
+//! # Ok(())
+//! # }
+//! # #[cfg(not(target_os = "linux"))]
+//! # fn main() {}
+//! ```
 
 mod awake;
 mod environment;
