@@ -1,3 +1,4 @@
+use std::fmt;
 use std::time::{Duration, Instant};
 
 use super::start_key::StartKey;
@@ -31,11 +32,22 @@ const PRESSED: i32 = 1;
 /// # #[cfg(not(target_os = "linux"))]
 /// # fn main() {}
 /// ```
-pub struct Prompt<S: KeySource> {
+pub struct Prompt<S> {
     source: S,
     confirm: KeySet,
     cancel: KeySet,
     start: Option<StartKey>,
+}
+
+impl<S> fmt::Debug for Prompt<S> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Prompt")
+            .field("confirm", &self.confirm)
+            .field("cancel", &self.cancel)
+            .field("start", &self.start)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<S: KeySource> Prompt<S> {
@@ -332,6 +344,20 @@ mod tests {
                 role: KeyRole::Cancel
             })
         ));
+    }
+
+    #[test]
+    fn debug_leaves_out_the_source() {
+        struct NotDebug;
+        let prompt = Prompt {
+            source: NotDebug,
+            confirm: keys(A),
+            cancel: keys(B),
+            start: None,
+        };
+        let shown = format!("{prompt:?}");
+        assert!(shown.starts_with("Prompt { confirm: KeySet("), "{shown}");
+        assert!(shown.ends_with(", start: None, .. }"), "{shown}");
     }
 
     #[test]
