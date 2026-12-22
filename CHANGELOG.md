@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/marcocot/sproutkit/compare/v0.1.0...v0.2.0) - 2026-12-22
+
+### Added
+
+- widgets built on PyUI's own screens ([#4](https://github.com/marcocot/sproutkit/pull/4))
+
 ## [0.1.0](https://github.com/marcocot/sproutkit/releases/tag/v0.1.0) - 2026-12-21
 
 ### Added
