@@ -17,6 +17,10 @@ buttons_acting_as() {
     case "$1" in
         1) echo "1 305" ;;
         2) echo "1 304" ;;
+        7) echo "3 17 -1" ;;
+        8) echo "3 17 1" ;;
+        9) echo "3 16 -1" ;;
+        10) printf '3 16 1\n1 307\n' ;;
     esac
 }
 

@@ -92,6 +92,21 @@ fn exports_keys_on_4_7_0() {
 }
 
 #[test]
+fn exports_the_d_pad() {
+    let sandbox = Sandbox::new("d-pad");
+    let output = sandbox.run("4.7.0", false);
+    assert!(output.status.success());
+    let env = String::from_utf8(output.stdout).unwrap();
+    assert!(env.contains("SPROUTKIT_UP_KEYS=3 17 -1;\n"), "{env}");
+    assert!(env.contains("SPROUTKIT_DOWN_KEYS=3 17 1;\n"), "{env}");
+    assert!(env.contains("SPROUTKIT_LEFT_KEYS=3 16 -1;\n"), "{env}");
+    assert!(
+        env.contains("SPROUTKIT_RIGHT_KEYS=3 16 1;1 307;\n"),
+        "{env}"
+    );
+}
+
+#[test]
 fn keeps_stderr_in_a_log_next_to_the_binary() {
     let sandbox = Sandbox::new("stderr");
     assert!(sandbox.run("4.7.0", false).status.success());
