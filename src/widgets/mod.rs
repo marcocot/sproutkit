@@ -1,4 +1,5 @@
 mod choice;
+mod number_picker;
 #[cfg(target_os = "linux")]
 mod option_folder;
 mod option_item;
@@ -17,6 +18,7 @@ mod widget_error;
 mod wrapped_lines;
 
 pub use choice::Choice;
+pub use number_picker::NumberPicker;
 #[cfg(target_os = "linux")]
 pub(crate) use option_folder::OptionFolder;
 pub use option_item::OptionItem;

@@ -57,7 +57,7 @@ pub use input::{
 
 #[cfg(target_os = "linux")]
 pub use input::EventDevice;
-pub use widgets::{Choice, OptionItem, OptionList, OptionListError, PagedText};
+pub use widgets::{Choice, NumberPicker, OptionItem, OptionList, OptionListError, PagedText};
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]
