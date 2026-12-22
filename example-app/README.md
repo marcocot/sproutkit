@@ -1,6 +1,6 @@
 # Hello Sprout
 
-Hello Sprout is a small spruceOS app written with sproutkit. It shows a splash screen, asks whether to count to 20 (A for yes, B for no), counts on a progress bar, and waits for you to press A before it exits. This guide takes you from the source to the app running on a handheld.
+Hello Sprout is a small spruceOS app written with sproutkit. It opens on spruce's own list with four entries: a count to 20 on a progress bar, a long text you read a page at a time, a number picker, and a splash screen with a yes/no question. This guide takes you from the source to the app running on a handheld.
 
 The steps were written for spruce 4.7.0 and a TrimUI Smart Pro S. For another device, only the build target changes.
 
@@ -58,10 +58,12 @@ spruce lists every folder in `App/` on the SD card. Put `HelloSprout` there.
 
 Open the Apps menu and pick "Hello Sprout". You should see:
 
-1. The sprout icon with the text "Hello Sprout" for two seconds.
-2. The question "Count to 20?". Press A to say yes or B to say no. B shows "Maybe next time" and returns to the menu.
-3. A progress bar that goes from 1/20 to 20/20 in ten seconds. The handheld stays awake while it counts.
-4. "Done counting!". Press A to return to the menu.
+1. A list with "Count to 20", "Read a long text", "Pick a number" and "Splash and question", in the same style as spruce's own menus. Each entry shows the sprout icon and a line of description while it is selected. Move with the d-pad, press A to open an entry, or B to leave the app.
+2. "Count to 20": a progress bar that goes from 1/20 to 20/20 in ten seconds, then "Done counting!". The handheld stays awake while it counts. Press A to go back to the list.
+3. "Read a long text": a text split into pages, with "page 1/3" (or so) at the bottom. Right, down and A turn the page, left and up go back. B closes it, and so does A on the last page.
+4. "Pick a number": "Pick a number" over `<  50  >`. Left and down take 5 off, right and up add 5, between 0 and 100. A shows the number you picked, B shows "No number picked". Press A to go back to the list.
+5. "Splash and question": the sprout icon with the text "Hello Sprout" for two seconds, then "Do you like sprouts?". A shows "Good to hear" and B shows "Maybe next time", each for two seconds, then the list comes back.
+6. Back on the list, B shows "Goodbye" and returns to the menu.
 
 ## Test the idle shutdown
 
@@ -71,7 +73,7 @@ The count takes ten seconds, far less than spruce's idle shutdown. To check that
 export HELLO_SPROUT_STEP_MS=30000
 ```
 
-The 20 steps then take ten minutes. Pick a value that makes the count longer than the idle shutdown setting, start the app from the menu, answer A and leave the handheld alone. It must not power off before "Done counting!". Remove the line when you are done.
+The 20 steps then take ten minutes. Pick a value that makes the count longer than the idle shutdown setting, start the app from the menu, open "Count to 20" and leave the handheld alone. It must not power off before "Done counting!". Remove the line when you are done.
 
 ## When it doesn't start
 
@@ -96,7 +98,7 @@ If you run `hello-sprout` over SSH without the launcher, it exits with status 2 
 
 ## Make your own app
 
-1. Copy `example-app/` out of this repository, or start a new crate. In its `Cargo.toml`, replace `sproutkit = { path = ".." }` with the published crate, `sproutkit = "0.1"`.
+1. Copy `example-app/` out of this repository, or start a new crate. In its `Cargo.toml`, replace `sproutkit = { path = ".." }` with the published crate, `sproutkit = "0.2"`.
 2. Rename the crate in its `Cargo.toml`.
 3. Change `BINARY` and `APP` in `build-app.sh`. The script writes the binary's name into `APP_BINARY` in `launch.sh`.
 4. Replace `icon.png` and edit `label` and `description` in `config.json`.

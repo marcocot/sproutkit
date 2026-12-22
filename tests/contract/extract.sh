@@ -8,7 +8,7 @@ set -eu
 echo 'get_python_path() { echo python3; }'
 echo 'log_message() { :; }'
 
-for name in json_escape display_message display_text_with_percentage_bar display_image_and_text; do
+for name in json_escape display_message display_text_with_percentage_bar display_image_and_text display_option_list; do
     awk -v name="$name" '
         $0 ~ "^" name "[ ]*\\(\\)[ ]*\\{" { printing = 1 }
         printing { print }

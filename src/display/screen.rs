@@ -1,12 +1,18 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
-use crate::{Command, MessageSocket, TransportError};
+use crate::widgets::{OpenList, OptionFolder, SelectionFile, with_retries};
+use crate::{Choice, Command, MessageSocket, OptionList, TransportError, WidgetError};
 
 const IMAGE_SIZE_PERCENT: u8 = 35;
 const IMAGE_Y_PERCENT: u8 = 25;
 const TEXT_Y_PERCENT: u8 = 75;
 
 /// Shows spruce's own screens through `PyUI`'s message socket.
+///
+/// Clones share one `PyUI`, and so they share whether an option list is still
+/// open (see [`Screen::option_list`]).
 ///
 /// # Examples
 ///
@@ -23,13 +29,30 @@ const TEXT_Y_PERCENT: u8 = 75;
 #[derive(Debug, Clone)]
 pub struct Screen {
     socket: MessageSocket,
+    selection_file: Option<PathBuf>,
+    open_list: Arc<Mutex<Option<OpenList>>>,
 }
 
 impl Screen {
     /// Creates a screen that sends its commands over `socket`.
     #[must_use]
     pub fn new(socket: MessageSocket) -> Self {
-        Self { socket }
+        Self {
+            socket,
+            selection_file: None,
+            open_list: Arc::default(),
+        }
+    }
+
+    /// Replaces the file [`Screen::option_list`] reads the player's choice
+    /// from, for tests and unusual layouts.
+    ///
+    /// By default it is `App/PyUI/selection.txt` under `SPROUTKIT_SDCARD`, or
+    /// under `/mnt/SDCARD` when that variable is unset or empty.
+    #[must_use]
+    pub fn with_selection_file(mut self, path: impl Into<PathBuf>) -> Self {
+        self.selection_file = Some(path.into());
+        self
     }
 
     /// Sends any command, for screen ids or image geometry the other methods do not cover.
@@ -132,6 +155,123 @@ impl Screen {
     pub fn exit_app(&self) -> Result<(), TransportError> {
         self.send(&Command::ExitApp)
     }
+
+    /// Shows `PyUI`'s own list and waits until the player picks an item or
+    /// backs out with B.
+    ///
+    /// The list's JSON and images go to a private temporary folder, which is
+    /// removed once the player answers. The answer is read from `PyUI`'s
+    /// `selection.txt` (see [`Screen::with_selection_file`]), checked every
+    /// 100 ms. `timeout` covers the whole wait; `None` waits forever.
+    ///
+    /// While the list is up, `PyUI` takes no other command.
+    ///
+    /// # After a timeout
+    ///
+    /// [`Choice::TimedOut`] does not close the list: it stays on the screen
+    /// until the player answers it, and its answer still belongs to it. Until
+    /// then the screen, and every clone of it:
+    ///
+    /// - refuses another list with [`WidgetError::ListStillOpen`], so the old
+    ///   list's answer can never be read as the new one's;
+    /// - refuses [`PagedText`](crate::PagedText) and
+    ///   [`NumberPicker`](crate::NumberPicker) the same way, since the player's
+    ///   buttons still move the list;
+    /// - still sends plain commands such as [`Screen::message`], which `PyUI`
+    ///   draws only after the list is answered (or drops, see
+    ///   [`TransportError::TimedOut`]).
+    ///
+    /// Call [`Screen::wait_for_open_list`] to keep waiting for the answer.
+    /// [`Screen::has_open_list`] tells whether one is pending.
+    ///
+    /// The buttons pressed in the list also reach the app's input device. A
+    /// [`Prompt`](crate::Prompt) drops them when it next asks.
+    ///
+    /// ```no_run
+    /// use sproutkit::{Choice, MessageSocket, OptionItem, OptionList, Screen};
+    ///
+    /// let screen = Screen::new(MessageSocket::new(50980));
+    /// let list = OptionList::new([
+    ///     OptionItem::new("Sync now").with_description("Download what changed"),
+    ///     OptionItem::new("Settings"),
+    /// ])?;
+    /// match screen.option_list(&list, None)? {
+    ///     Choice::Picked(0) => { /* sync */ }
+    ///     Choice::Picked(_) => { /* settings */ }
+    ///     _ => { /* backed out */ }
+    /// }
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Returns [`WidgetError::ListStillOpen`] while an earlier list is open,
+    /// [`WidgetError::Io`] when the folder cannot be written or the selection
+    /// cannot be read, [`WidgetError::Transport`] when the list does not reach
+    /// `PyUI` after three tries, and [`WidgetError::UnexpectedSelection`] when
+    /// `selection.txt` holds neither an item nor `EXIT`.
+    pub fn option_list(
+        &self,
+        list: &OptionList,
+        timeout: Option<Duration>,
+    ) -> Result<Choice, WidgetError> {
+        let deadline = timeout.map(|limit| Instant::now() + limit);
+        let mut open = self.lock_open_list();
+        if open.is_some() {
+            return Err(WidgetError::ListStillOpen);
+        }
+        let selection = self
+            .selection_file
+            .clone()
+            .map_or_else(SelectionFile::on_card, SelectionFile::new);
+        let folder = OptionFolder::create(list)?;
+        selection.clear()?;
+        let path = folder.json_path();
+        with_retries(|| self.send(&Command::OptionList { path: path.clone() }))?;
+        *open = Some(OpenList::new(folder, selection, list.items().len()));
+        answer(&mut open, deadline)
+    }
+
+    /// Keeps waiting for the answer to the option list that timed out, and
+    /// returns it.
+    ///
+    /// A [`Choice::Picked`] index refers to that list. Another
+    /// [`Choice::TimedOut`] leaves it open again. Once it is answered, its
+    /// files are removed and a new list can be shown.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`WidgetError::NoOpenList`] when no list is open, and otherwise
+    /// the errors of [`Screen::option_list`] that come after sending.
+    pub fn wait_for_open_list(&self, timeout: Option<Duration>) -> Result<Choice, WidgetError> {
+        let deadline = timeout.map(|limit| Instant::now() + limit);
+        answer(&mut self.lock_open_list(), deadline)
+    }
+
+    /// Returns whether an option list that timed out is still waiting for the
+    /// player.
+    #[must_use]
+    pub fn has_open_list(&self) -> bool {
+        self.lock_open_list().is_some()
+    }
+
+    fn lock_open_list(&self) -> MutexGuard<'_, Option<OpenList>> {
+        // The guarded value stays consistent even if a holder panicked.
+        self.open_list
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+// Waits for the open list's answer; the list stays open when it times out.
+fn answer(open: &mut Option<OpenList>, deadline: Option<Instant>) -> Result<Choice, WidgetError> {
+    let Some(list) = open.as_ref() else {
+        return Err(WidgetError::NoOpenList);
+    };
+    let Some(value) = list.wait(deadline)? else {
+        return Ok(Choice::TimedOut);
+    };
+    open.take().ok_or(WidgetError::NoOpenList)?.choice(value)
 }
 
 #[cfg(test)]

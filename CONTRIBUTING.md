@@ -41,6 +41,8 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 SPROUTKIT_UINPUT=1 cargo test --test uinput -- --include-ignored --nocapture
 ```
 
+The uinput suite has no d-pad test. The d-pad's hat axis is covered by `tests/event_device.rs`, which feeds the same kind of records through a named pipe and runs with the normal tests.
+
 ## Commits and pull requests
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`). release-plz reads them to pick the next version and write the changelog, so the type matters. Pull requests are squash-merged and the pull request title becomes the commit, so give it the same format. Do not edit `CHANGELOG.md` by hand.
@@ -56,9 +58,9 @@ Release pull requests opened by the workflow run no CI. Close and reopen the pul
 A change to the screens, the buttons or the launcher should be tried on a real handheld. Use Hello Sprout, the example app:
 
 1. Install `HelloSprout` as described in [`example-app/README.md`](example-app/README.md).
-2. Check each screen: the splash, the "Count to 20?" prompt, the progress bar and the final message.
-3. Press each button. A confirms, B cancels, and the app exits on A at the end.
-4. Remap A and B in the Button Remapper and repeat. The prompt should follow the new mapping.
+2. Check each screen: the list, the progress bar, the paged text, the number picker, the splash and its yes/no question, and the messages between them.
+3. Press each button. In the list the d-pad moves, A opens an entry and B leaves the app. The paged text and the number picker follow the d-pad, A and B as `example-app/README.md` describes.
+4. Remap A, B and the d-pad in the Button Remapper and repeat. The widgets should follow the new mapping.
 5. Set spruce's idle shutdown to its shortest value, and make the count last longer than that with `HELLO_SPROUT_STEP_MS` (see [`example-app/README.md`](example-app/README.md#test-the-idle-shutdown)). Leave the device alone during the count. It must not power off before the count finishes.
 
 Say in the pull request which device and spruce version you used.

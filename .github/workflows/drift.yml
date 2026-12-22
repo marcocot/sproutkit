@@ -26,14 +26,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: sudo apt-get update && sudo apt-get install -y busybox-static
       - run: tests/contract/fetch-spruce.sh Development
-      - name: Compare the listener with the recorded hash
+      - name: Compare the PyUI files with the recorded hashes
         id: hash
-        run: |
-          recorded=$(cut -d ' ' -f 1 tests/contract/listener.sha256)
-          current=$(sha256sum target/spruce/Development/realtime_message_network_listener.py | cut -d ' ' -f 1)
-          echo "recorded: $recorded"
-          echo "current:  $current"
-          [ "$recorded" = "$current" ]
+        working-directory: target/spruce/Development
+        run: sha256sum -c ../../../tests/contract/spruce.sha256
       - name: Run the contract tests against Development
         id: contract
         if: ${{ !cancelled() }}
@@ -51,7 +47,7 @@ jobs:
           gh label create spruce-drift --force --description "spruceOS changed under the contract tests"
           open=$(gh issue list --label spruce-drift --state open --json number --jq length)
           failed=""
-          [ "$HASH_OUTCOME" = failure ] && failed="the listener hash"
+          [ "$HASH_OUTCOME" = failure ] && failed="the PyUI file hashes"
           if [ "$CONTRACT_OUTCOME" = failure ]; then
             failed="${failed:+$failed and }the contract tests"
           fi

@@ -13,4 +13,5 @@ mkdir -p "$dest"
 curl -fsSL "$base/spruce/scripts/helperFunctions.sh" -o "$dest/helperFunctions.sh"
 curl -fsSL "$base/App/PyUI/main-ui/utils/realtime_message_network_listener.py" \
     -o "$dest/realtime_message_network_listener.py"
+curl -fsSL "$base/App/PyUI/main-ui/option_select_ui.py" -o "$dest/option_select_ui.py"
 echo "fetched spruce $ref into $dest"

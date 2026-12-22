@@ -1,11 +1,12 @@
-use super::{KeyCode, KeyPress};
+use super::InputEvent;
 
 const EV_KEY: u16 = 1;
+const EV_ABS: u16 = 3;
 const TIMEVAL_SIZE: usize = 2 * size_of::<usize>();
 pub(crate) const RECORD_SIZE: usize = TIMEVAL_SIZE + 8;
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub(crate) fn decode(bytes: &[u8]) -> Option<KeyPress> {
+pub(crate) fn decode(bytes: &[u8]) -> Option<InputEvent> {
     if bytes.len() < RECORD_SIZE {
         return None;
     }
@@ -17,10 +18,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<KeyPress> {
             .ok()?,
     );
     let value = i32::from_ne_bytes(bytes.get(TIMEVAL_SIZE + 4..RECORD_SIZE)?.try_into().ok()?);
-    (kind == EV_KEY).then_some(KeyPress {
-        code: KeyCode::new(code),
-        value,
-    })
+    matches!(kind, EV_KEY | EV_ABS).then_some(InputEvent::new(kind, code, value))
 }
 
 #[cfg(test)]
@@ -37,29 +35,23 @@ mod tests {
 
     #[test]
     fn decodes_a_key_record() {
-        assert_eq!(
-            decode(&record(1, 305, 1)),
-            Some(KeyPress {
-                code: KeyCode::new(305),
-                value: 1
-            })
-        );
+        assert_eq!(decode(&record(1, 305, 1)), Some(InputEvent::new(1, 305, 1)));
     }
 
     #[test]
     fn decodes_a_release() {
-        assert_eq!(
-            decode(&record(1, 305, 0)),
-            Some(KeyPress {
-                code: KeyCode::new(305),
-                value: 0
-            })
-        );
+        assert_eq!(decode(&record(1, 305, 0)), Some(InputEvent::new(1, 305, 0)));
+    }
+
+    #[test]
+    fn decodes_an_axis_record() {
+        assert_eq!(decode(&record(3, 16, -1)), Some(InputEvent::new(3, 16, -1)));
     }
 
     #[test]
     fn ignores_other_event_types() {
-        assert_eq!(decode(&record(3, 2, 255)), None);
+        assert_eq!(decode(&record(0, 0, 0)), None);
+        assert_eq!(decode(&record(4, 4, 90001)), None);
     }
 
     #[test]

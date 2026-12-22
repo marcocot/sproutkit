@@ -33,6 +33,7 @@ const IMAGE_ABRIDGED: &str = r#". "$EXTRACTED"; display_image_and_text "$1" "$2"
 const IMAGE_FULL: &str = r#". "$EXTRACTED"; display_image_and_text "$1" 50 10 "$2" 80"#;
 // spruce has no helper for RENDER_IMAGE; this is the call `App/RandomGame/launch.sh` makes.
 const RENDER_IMAGE: &str = r#". "$EXTRACTED"; display_message "$(printf '{"cmd":"RENDER_IMAGE","args":["%s"]}' "$(json_escape "$1")")""#;
+const OPTION_LIST: &str = r#". "$EXTRACTED"; display_option_list "$1""#;
 const BAR_TWO: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42"#;
 const BAR_THREE: &str = r#". "$EXTRACTED"; display_text_with_percentage_bar "$1" 42 "$2""#;
 const BAR_EMPTY_SCREEN: &str =
@@ -216,4 +217,26 @@ fn render_image_matches_spruce() {
             assert_same(extracted, RENDER_IMAGE, &[path], &command);
         }
     });
+}
+
+#[test]
+#[ignore = "needs SPROUTKIT_SPRUCE_HELPERS"]
+fn option_list_matches_spruce() {
+    with_spruce(|extracted| {
+        for path in std::iter::once("/tmp/sproutkit-options/options.json").chain(TEXTS) {
+            let command = Command::OptionList { path: path.into() };
+            assert_same(extracted, OPTION_LIST, &[path], &command);
+        }
+    });
+}
+
+#[test]
+fn option_list_line_is_pinned() {
+    let command = Command::OptionList {
+        path: "/tmp/sproutkit-options/options.json".into(),
+    };
+    assert_eq!(
+        command.to_line(),
+        r#"{"cmd":"OPTION_LIST","args":["/tmp/sproutkit-options/options.json"]}"#
+    );
 }

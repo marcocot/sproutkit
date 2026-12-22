@@ -7,6 +7,10 @@
 //! device's buttons from the input device, and keeps the handheld awake during
 //! long work. Your app never opens a framebuffer or links a graphics library.
 //!
+//! Three widgets are built from those screens: [`OptionList`], shown with
+//! `Screen::option_list`, is `PyUI`'s own menu; [`PagedText`] shows long text a
+//! page at a time; [`NumberPicker`] asks for a number with the d-pad.
+//!
 //! This crate is unofficial and not affiliated with the spruce team. It
 //! supports spruce 4.7.0 and later and has been tested on the `TrimUI` Smart Pro
 //! S; other devices are untested and the Miyoo Mini is not supported. Screens
@@ -40,6 +44,7 @@
 mod awake;
 mod environment;
 mod input;
+mod widgets;
 mod wire;
 
 #[cfg(target_os = "linux")]
@@ -49,10 +54,16 @@ mod pyui;
 
 pub use awake::KeepAwake;
 pub use environment::{EnvironmentError, SpruceEnvironment};
-pub use input::{Confirmation, InputError, KeyCode, KeyPress, KeyRole, KeySet, KeySource, Prompt};
+pub use input::{
+    Button, ButtonSet, Confirmation, Directions, InputError, InputEvent, KeyCode, KeyPress,
+    KeyRole, KeySet, KeySource, Prompt,
+};
 
 #[cfg(target_os = "linux")]
 pub use input::EventDevice;
+pub use widgets::{
+    Choice, EmptyRangeError, NumberPicker, OptionItem, OptionList, OptionListError, PagedText,
+};
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]
@@ -60,3 +71,5 @@ pub use pyui::{MessageSocket, TransportError};
 
 #[cfg(target_os = "linux")]
 pub use display::Screen;
+#[cfg(target_os = "linux")]
+pub use widgets::WidgetError;

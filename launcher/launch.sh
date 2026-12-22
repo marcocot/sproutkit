@@ -41,6 +41,12 @@ export PYUI_MESSAGE_PORT EVENT_PATH_READ_INPUTS_SPRUCE B_START
 SPROUTKIT_CONFIRM_KEYS="$(buttons_acting_as 1 | tr '\n' ';')"
 SPROUTKIT_CANCEL_KEYS="$(buttons_acting_as 2 | tr '\n' ';')"
 export SPROUTKIT_CONFIRM_KEYS SPROUTKIT_CANCEL_KEYS
+# PyUI numbers the d-pad 7 to 10: up, down, left, right.
+SPROUTKIT_UP_KEYS="$(buttons_acting_as 7 | tr '\n' ';')"
+SPROUTKIT_DOWN_KEYS="$(buttons_acting_as 8 | tr '\n' ';')"
+SPROUTKIT_LEFT_KEYS="$(buttons_acting_as 9 | tr '\n' ';')"
+SPROUTKIT_RIGHT_KEYS="$(buttons_acting_as 10 | tr '\n' ';')"
+export SPROUTKIT_UP_KEYS SPROUTKIT_DOWN_KEYS SPROUTKIT_LEFT_KEYS SPROUTKIT_RIGHT_KEYS
 
 # exec keeps signals simple. It leaves the message writer started above running,
 # and spruce's main loop stops it once the app exits.
