@@ -15,7 +15,7 @@ sproutkit is unofficial. It is not affiliated with or endorsed by the spruce tea
 
 It needs spruce 4.7.0 or newer. The launcher checks the version and shows a message on older releases instead of starting your app.
 
-0.1.0 was checked against spruce 4.7.0 (contract suite, and on a TrimUI Smart Pro S). The widgets and the d-pad pass the contract suite against spruce 4.7.0 but have not been run on a handheld yet.
+It has been tried with spruce 4.7.0 on a TrimUI Smart Pro S, the widgets and the d-pad included. The contract tests compare the bytes of each command sproutkit sends with the bytes spruce's own shell functions send for it, and record hashes of the two PyUI files that read those commands, so CI notices when spruce changes them. They do not check what ends up on the screen.
 
 The TrimUI Smart Pro S is the only device it has been tested on. Other spruce devices are untested; the Miyoo A30 is built in CI but has not been run. The Miyoo Mini is not supported. Screens and buttons work on Linux only. The protocol types also build on macOS, so you can work on them there.
 
@@ -83,11 +83,13 @@ let list = OptionList::new([
 match screen.option_list(&list, None)? {
     Choice::Picked(0) => println!("sync"),
     Choice::Picked(_) => println!("settings"),
-    Choice::BackedOut | Choice::TimedOut => println!("left the list"),
+    _ => println!("left the list"),
 }
 ```
 
-PyUI reads the list from a JSON object keyed by label, so `OptionList::new` refuses an empty list, empty or repeated labels, labels with a `/` (PyUI would make a submenu of them) and the labels PyUI keeps for itself (`descriptions`, `icons`, `devices`, `min_cfw_version`). The answer comes back through `App/PyUI/selection.txt` on the card. While the list is up PyUI takes no other command, so if you pass a timeout and it runs out, the list stays on screen until the player answers it.
+PyUI reads the list from a JSON object keyed by label, so `OptionList::new` refuses an empty list, empty or repeated labels, labels with a `/` (PyUI would make a submenu of them) or a NUL byte, labels longer than 251 bytes (the image file name would not fit) and the labels PyUI keeps for itself (`descriptions`, `icons`, `devices`, `min_cfw_version`). The answer comes back through `App/PyUI/selection.txt` on the card.
+
+While the list is up PyUI takes no other command. If you pass a timeout and it runs out, the list stays on screen until the player answers it. Until then the screen refuses another list and the other widgets with `WidgetError::ListStillOpen`, so an old answer can never be taken for a new one. `Screen::wait_for_open_list` keeps waiting for that answer.
 
 ### Paged text
 
@@ -100,16 +102,16 @@ let notes = "A long release note that goes on for several screens ...";
 PagedText::new(notes).show(&screen, &mut prompt)?;
 ```
 
-It assumes 40 characters a line and 8 lines a page. Those numbers are a guess, so change them with `with_columns` and `with_lines_per_page` if your text does not fit.
+It assumes 40 characters a line and 8 lines a page, which fit the TrimUI Smart Pro S with spruce's default theme. On another screen or theme, change them with `with_columns` and `with_lines_per_page`.
 
 ### Number picker
 
-`NumberPicker` asks for a whole number in a range. It shows a title over `<  50  >`; left and down step down, right and up step up, A returns the number and B returns `None`.
+`NumberPicker` asks for a whole number in a range. `NumberPicker::new` refuses a range whose start is above its end. It shows a title over `<  50  >`; left and down step down, right and up step up, A returns the number and B returns `None`.
 
 ```rust,ignore
 use sproutkit::NumberPicker;
 
-let picker = NumberPicker::new("Games to keep", 10..=200).with_step(10).with_value(50);
+let picker = NumberPicker::new("Games to keep", 10..=200)?.with_step(10).with_value(50);
 if let Some(count) = picker.show(&screen, &mut prompt)? {
     println!("keeping {count} games");
 }
