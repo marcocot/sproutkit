@@ -1,14 +1,14 @@
 //! Hello Sprout: a small spruceOS app that shows what sproutkit can do on spruce's own screens.
 //!
 //! It opens on `PyUI`'s own list, which leads to a count to 20 on a progress bar, a text read a page
-//! at a time, and a number picker. Package it with `example-app/build-app.sh` and run it from the
+//! at a time, a number picker, and a splash with a yes/no question. Package it with `example-app/build-app.sh` and run it from the
 //! Apps menu; see the README next to this crate.
 
 #[cfg(target_os = "linux")]
 mod app {
     use sproutkit::{
-        Choice, EventDevice, KeepAwake, NumberPicker, OptionItem, OptionList, PagedText, Prompt,
-        Screen, SpruceEnvironment,
+        Choice, Confirmation, EventDevice, KeepAwake, NumberPicker, OptionItem, OptionList,
+        PagedText, Prompt, Screen, SpruceEnvironment,
     };
     use std::{error::Error, path::PathBuf, thread::sleep, time::Duration};
 
@@ -17,6 +17,7 @@ mod app {
     const COUNT: usize = 0;
     const READ: usize = 1;
     const PICK: usize = 2;
+    const ASK: usize = 3;
 
     const STORY: &str = "Hello Sprout is written in Rust and draws nothing itself. Every \
         screen you see comes from PyUI, the program that draws spruce's own menus. The app \
@@ -54,7 +55,8 @@ mod app {
                 Choice::Picked(COUNT) => count(&screen, &mut prompt)?,
                 Choice::Picked(READ) => PagedText::new(STORY).show(&screen, &mut prompt)?,
                 Choice::Picked(PICK) => pick(&screen, &mut prompt)?,
-                Choice::Picked(_) | Choice::BackedOut | Choice::TimedOut => break,
+                Choice::Picked(ASK) => ask(&screen, &mut prompt)?,
+                _ => break,
             }
         }
         screen.message("Goodbye")?;
@@ -64,11 +66,15 @@ mod app {
 
     fn menu() -> Result<OptionList, Box<dyn Error>> {
         let icon = icon_path()?;
-        // In the order of COUNT, READ and PICK.
+        // In the order of COUNT, READ, PICK and ASK.
         let items = [
             ("Count to 20", "A progress bar that counts to 20"),
             ("Read a long text", "A text shown a page at a time"),
             ("Pick a number", "Choose a number with the d-pad"),
+            (
+                "Splash and question",
+                "An image with a caption, then yes or no",
+            ),
         ];
         let list = OptionList::new(items.map(|(label, description)| {
             OptionItem::new(label)
@@ -95,7 +101,7 @@ mod app {
     }
 
     fn pick(screen: &Screen, prompt: &mut Prompt<EventDevice>) -> Result<(), Box<dyn Error>> {
-        let picker = NumberPicker::new("Pick a number", 0..=100)
+        let picker = NumberPicker::new("Pick a number", 0..=100)?
             .with_step(5)
             .with_value(50);
         let answer = match picker.show(screen, prompt)? {
@@ -104,6 +110,20 @@ mod app {
         };
         screen.message(&format!("{answer}\nPress A to go back"))?;
         prompt.acknowledge()?;
+        Ok(())
+    }
+
+    fn ask(screen: &Screen, prompt: &mut Prompt<EventDevice>) -> Result<(), Box<dyn Error>> {
+        screen.image_and_text(&icon_path()?, "Hello Sprout")?;
+        sleep(Duration::from_secs(2));
+        screen.message("Do you like sprouts?\nA: yes, B: no")?;
+        let answer = match prompt.confirm(None)? {
+            Confirmation::Confirmed => "Good to hear",
+            Confirmation::Cancelled => "Maybe next time",
+            Confirmation::TimedOut => "No answer",
+        };
+        screen.message(answer)?;
+        sleep(Duration::from_secs(2));
         Ok(())
     }
 
