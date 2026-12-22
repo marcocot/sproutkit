@@ -40,6 +40,7 @@
 mod awake;
 mod environment;
 mod input;
+mod widgets;
 mod wire;
 
 #[cfg(target_os = "linux")]
@@ -56,6 +57,7 @@ pub use input::{
 
 #[cfg(target_os = "linux")]
 pub use input::EventDevice;
+pub use widgets::{Choice, OptionItem, OptionList, OptionListError};
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]
@@ -63,3 +65,5 @@ pub use pyui::{MessageSocket, TransportError};
 
 #[cfg(target_os = "linux")]
 pub use display::Screen;
+#[cfg(target_os = "linux")]
+pub use widgets::WidgetError;
