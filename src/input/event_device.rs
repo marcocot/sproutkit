@@ -21,8 +21,8 @@ pub struct EventDevice {
 impl EventDevice {
     /// Opens the device at `path` and starts reading key and axis events.
     ///
-    /// The reader thread and the open device stay until the next key event
-    /// after this value is dropped, so open one device and keep it.
+    /// The reader thread and the open device stay until the next key or axis
+    /// event after this value is dropped, so open one device and keep it.
     ///
     /// # Errors
     ///

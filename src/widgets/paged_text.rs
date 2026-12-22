@@ -1,5 +1,5 @@
 #[cfg(target_os = "linux")]
-use super::redraw::redraw;
+use super::with_retries::with_retries;
 use super::wrapped_lines::wrapped_lines;
 #[cfg(target_os = "linux")]
 use crate::{KeyRole, KeySource, Prompt, Screen, WidgetError};
@@ -13,8 +13,8 @@ const DEFAULT_LINES_PER_PAGE: usize = 8;
 /// ends with a `page i/n` line. Right, Down and A turn to the next page; Left
 /// and Up go back. B closes it, and so does A on the last page.
 ///
-/// The defaults, 40 columns and 8 lines a page, are a guess for a 1280x720
-/// screen and spruce's default font. Change them if the text does not fit.
+/// The defaults, 40 columns and 8 lines a page, fit the `TrimUI` Smart Pro S
+/// with spruce's default theme. Change them for other screens or themes.
 ///
 /// ```no_run
 /// # #[cfg(target_os = "linux")]
@@ -68,8 +68,8 @@ impl PagedText {
 
     /// The text of each screen, page line included. There is always at least
     /// one page.
-    #[must_use]
-    pub fn pages(&self) -> Vec<String> {
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub(crate) fn pages(&self) -> Vec<String> {
         let lines = wrapped_lines(&self.text, self.columns);
         let chunks: Vec<&[String]> = if lines.is_empty() {
             vec![&[]]
@@ -91,7 +91,9 @@ impl PagedText {
     ///
     /// # Errors
     ///
-    /// Returns [`WidgetError::Transport`] when a page does not reach `PyUI`
+    /// Returns [`WidgetError::ListStillOpen`], before anything is shown, while
+    /// an option list that timed out is still on the screen. Returns
+    /// [`WidgetError::Transport`] when a page does not reach `PyUI`
     /// after three tries, and [`WidgetError::Input`] when the buttons stop
     /// delivering.
     #[cfg(target_os = "linux")]
@@ -101,10 +103,13 @@ impl PagedText {
         screen: &Screen,
         prompt: &mut Prompt<S>,
     ) -> Result<(), WidgetError> {
+        if screen.has_open_list() {
+            return Err(WidgetError::ListStillOpen);
+        }
         let pages = self.pages();
         let last = pages.len() - 1;
         let mut index = 0;
-        redraw(|| screen.message(&pages[index]))?;
+        with_retries(|| screen.message(&pages[index]))?;
         loop {
             let Some(role) = prompt.next_button(None)? else {
                 continue;
@@ -118,7 +123,7 @@ impl PagedText {
             };
             if turned != index {
                 index = turned;
-                redraw(|| screen.message(&pages[index]))?;
+                with_retries(|| screen.message(&pages[index]))?;
             }
         }
     }

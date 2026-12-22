@@ -27,6 +27,19 @@ pub enum OptionListError {
         /// The label.
         label: String,
     },
+    /// A label contains a NUL byte, which no file name can hold.
+    #[error("the label {label:?} contains a NUL byte")]
+    NulInLabel {
+        /// The label.
+        label: String,
+    },
+    /// A label is longer than 251 bytes, so `<label>.png`, the name `PyUI`
+    /// looks for an item's image under, is not a valid file name.
+    #[error("the label {label:?} is longer than 251 bytes")]
+    LabelTooLong {
+        /// The label.
+        label: String,
+    },
     /// Two items have the same label.
     #[error("the label {label:?} appears more than once")]
     DuplicateLabel {

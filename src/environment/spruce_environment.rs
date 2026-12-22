@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::EnvironmentError;
-use crate::{ButtonSet, KeyCode, KeySet};
+use crate::{ButtonSet, Directions, KeyCode, KeySet};
 #[cfg(target_os = "linux")]
 use crate::{EventDevice, InputError, MessageSocket, Prompt, Screen};
 
@@ -43,16 +43,10 @@ pub struct SpruceEnvironment {
     pub cancel_keys: KeySet,
     /// The Start key, when the device has one.
     pub start_key: Option<KeyCode>,
-    /// The buttons that act as up, which the launcher reads from spruce's
-    /// `buttons_acting_as 7`. Empty when the launcher did not export them,
-    /// as an older copy of `launch.sh` does not.
-    pub up_keys: ButtonSet,
-    /// The buttons that act as down (`buttons_acting_as 8`), or empty.
-    pub down_keys: ButtonSet,
-    /// The buttons that act as left (`buttons_acting_as 9`), or empty.
-    pub left_keys: ButtonSet,
-    /// The buttons that act as right (`buttons_acting_as 10`), or empty.
-    pub right_keys: ButtonSet,
+    /// The d-pad, which the launcher reads from spruce's `buttons_acting_as`
+    /// 7 to 10 (up, down, left, right). A direction the launcher did not
+    /// export is empty, as all four are with a `launch.sh` copied from 0.1.
+    pub directions: Directions,
 }
 
 impl SpruceEnvironment {
@@ -96,10 +90,12 @@ impl SpruceEnvironment {
             confirm_keys,
             cancel_keys,
             start_key,
-            up_keys: buttons(UP_KEYS),
-            down_keys: buttons(DOWN_KEYS),
-            left_keys: buttons(LEFT_KEYS),
-            right_keys: buttons(RIGHT_KEYS),
+            directions: Directions {
+                up: buttons(UP_KEYS),
+                down: buttons(DOWN_KEYS),
+                left: buttons(LEFT_KEYS),
+                right: buttons(RIGHT_KEYS),
+            },
         })
     }
 
@@ -128,12 +124,7 @@ impl SpruceEnvironment {
             self.cancel_keys.clone(),
             self.start_key,
         )?
-        .with_directions(
-            self.up_keys.clone(),
-            self.down_keys.clone(),
-            self.left_keys.clone(),
-            self.right_keys.clone(),
-        ))
+        .with_directions(self.directions.clone()))
     }
 }
 
@@ -276,10 +267,10 @@ mod tests {
     fn directions_are_empty_when_not_exported() {
         let env = SpruceEnvironment::from_vars(vars(&BASE)).unwrap();
         for keys in [
-            &env.up_keys,
-            &env.down_keys,
-            &env.left_keys,
-            &env.right_keys,
+            &env.directions.up,
+            &env.directions.down,
+            &env.directions.left,
+            &env.directions.right,
         ] {
             assert!(keys.is_empty());
         }
@@ -294,17 +285,21 @@ mod tests {
             ("SPROUTKIT_RIGHT_KEYS", "3 16 1;1 307;"),
         ])))
         .unwrap();
-        assert!(env.up_keys.is_pressed_by(InputEvent::new(3, 17, -1)));
-        assert!(env.down_keys.is_pressed_by(InputEvent::new(3, 17, 1)));
-        assert!(env.left_keys.is_pressed_by(InputEvent::new(3, 16, -1)));
-        assert_eq!(env.right_keys.len(), 2);
+        assert!(env.directions.up.is_pressed_by(InputEvent::new(3, 17, -1)));
+        assert!(env.directions.down.is_pressed_by(InputEvent::new(3, 17, 1)));
+        assert!(
+            env.directions
+                .left
+                .is_pressed_by(InputEvent::new(3, 16, -1))
+        );
+        assert_eq!(env.directions.right.len(), 2);
     }
 
     #[test]
     fn named_directions_are_not_an_error() {
         let env =
             SpruceEnvironment::from_vars(vars(&with(&[("SPROUTKIT_UP_KEYS", "B_UP")]))).unwrap();
-        assert!(env.up_keys.is_empty());
+        assert!(env.directions.up.is_empty());
     }
 
     #[test]

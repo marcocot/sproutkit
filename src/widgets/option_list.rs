@@ -3,6 +3,8 @@ use std::fmt::Write;
 use super::{OptionItem, OptionListError};
 
 const RESERVED: [&str; 4] = ["descriptions", "icons", "devices", "min_cfw_version"];
+// A file name holds 255 bytes, and an image is `<label>.png` or `<label>.qoi`.
+const LONGEST_LABEL: usize = 255 - ".png".len();
 
 /// The items of a native `PyUI` list, checked so that `PyUI` shows each of them
 /// as its own row.
@@ -35,9 +37,9 @@ impl OptionList {
     /// # Errors
     ///
     /// Returns [`OptionListError::Empty`] for no items, and the other
-    /// variants for a label that is empty, contains `/`, is reserved by
-    /// `PyUI` (`descriptions`, `icons`, `devices`, `min_cfw_version`) or
-    /// appears twice.
+    /// variants for a label that is empty, contains `/` or a NUL byte, is
+    /// longer than 251 bytes, is reserved by `PyUI` (`descriptions`, `icons`,
+    /// `devices`, `min_cfw_version`) or appears twice.
     pub fn new<I>(items: I) -> Result<Self, OptionListError>
     where
         I: IntoIterator,
@@ -54,6 +56,16 @@ impl OptionList {
             }
             if label.contains('/') {
                 return Err(OptionListError::SlashInLabel {
+                    label: label.into(),
+                });
+            }
+            if label.contains('\0') {
+                return Err(OptionListError::NulInLabel {
+                    label: label.into(),
+                });
+            }
+            if label.len() > LONGEST_LABEL {
+                return Err(OptionListError::LabelTooLong {
                     label: label.into(),
                 });
             }
@@ -182,6 +194,28 @@ mod tests {
             );
         }
         assert!(OptionList::new(["Descriptions"]).is_ok());
+    }
+
+    #[test]
+    fn refuses_a_nul_byte() {
+        assert_eq!(
+            OptionList::new(["a\0b"]),
+            Err(OptionListError::NulInLabel {
+                label: "a\0b".into()
+            })
+        );
+    }
+
+    #[test]
+    fn refuses_labels_too_long_for_an_image_file_name() {
+        let longest = "\u{e9}".repeat(125) + "a";
+        assert_eq!(longest.len(), 251);
+        assert!(OptionList::new([longest.as_str()]).is_ok());
+        let too_long = longest + "b";
+        assert_eq!(
+            OptionList::new([too_long.as_str()]),
+            Err(OptionListError::LabelTooLong { label: too_long })
+        );
     }
 
     #[test]

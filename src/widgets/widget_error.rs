@@ -23,12 +23,12 @@ pub enum WidgetError {
         /// What the file held.
         value: String,
     },
-    /// A number picker's minimum is above its maximum.
-    #[error("the range {min}..={max} is empty")]
-    EmptyRange {
-        /// The minimum.
-        min: i64,
-        /// The maximum.
-        max: i64,
-    },
+    /// An option list that timed out is still on the screen. See
+    /// [`Screen::wait_for_open_list`](crate::Screen::wait_for_open_list).
+    #[error("an earlier option list is still on the screen")]
+    ListStillOpen,
+    /// [`Screen::wait_for_open_list`](crate::Screen::wait_for_open_list) was
+    /// called with no option list open.
+    #[error("no option list is open")]
+    NoOpenList,
 }

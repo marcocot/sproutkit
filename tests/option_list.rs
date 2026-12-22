@@ -9,7 +9,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use sproutkit::{Choice, MessageSocket, OptionItem, OptionList, Screen, WidgetError};
+use sproutkit::{
+    Choice, InputError, KeyPress, KeySet, KeySource, MessageSocket, NumberPicker, OptionItem,
+    OptionList, PagedText, Prompt, Screen, WidgetError,
+};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -45,6 +48,8 @@ struct Shown {
     json: String,
     images: Vec<String>,
     stale_selection_was_gone: bool,
+    /// The port, still bound, so later sends can be counted.
+    listener: std::os::unix::net::UnixListener,
 }
 
 /// Plays `PyUI`: takes the `OPTION_LIST` line, reads the files, then writes `answer`.
@@ -81,6 +86,7 @@ fn pyui(
             json,
             images,
             stale_selection_was_gone,
+            listener: port_listener,
         }
     })
 }
@@ -168,21 +174,129 @@ fn the_folder_is_private() {
     assert_eq!(pyui.join().unwrap(), 0o700);
 }
 
-#[test]
-fn times_out_without_a_selection() {
-    let sandbox = Sandbox::new();
+/// Shows `list()` and lets it time out, leaving it open.
+fn timed_out(sandbox: &Sandbox) -> (Screen, Shown, std::os::unix::net::UnixListener) {
     let (port, listener) = common::bind_free_port();
     let pyui = pyui(listener, sandbox.selection(), None);
-    let started = Instant::now();
-    let choice = screen(port, &sandbox)
+    let screen = screen(port, sandbox);
+    let choice = screen
         .option_list(&list(), Some(Duration::from_millis(300)))
         .unwrap();
     assert_eq!(choice, Choice::TimedOut);
+    let mut shown = pyui.join().unwrap();
+    let (_, spare) = common::bind_free_port();
+    let listener = std::mem::replace(&mut shown.listener, spare);
+    listener.set_nonblocking(true).unwrap();
+    (screen, shown, listener)
+}
+
+#[test]
+fn times_out_without_a_selection() {
+    let sandbox = Sandbox::new();
+    let started = Instant::now();
+    let (screen, shown, _listener) = timed_out(&sandbox);
     assert!(started.elapsed() < Duration::from_secs(2));
-    let shown = pyui.join().unwrap();
+    assert!(screen.has_open_list());
     // The list is still on the screen, so its files stay.
     assert!(shown.json_path.exists());
-    let _ = fs::remove_dir_all(shown.json_path.parent().unwrap());
+}
+
+#[test]
+fn a_second_list_is_refused_while_the_first_is_open() {
+    let sandbox = Sandbox::new();
+    let (screen, _shown, listener) = timed_out(&sandbox);
+    fs::write(sandbox.selection(), "1").unwrap();
+    let error = screen.option_list(&list(), None).unwrap_err();
+    assert!(matches!(error, WidgetError::ListStillOpen), "{error}");
+    assert!(listener.accept().is_err(), "the second list was sent");
+    // The first list's answer is still there for wait_for_open_list.
+    assert_eq!(fs::read_to_string(sandbox.selection()).unwrap(), "1");
+}
+
+#[test]
+fn a_clone_sees_the_open_list() {
+    let sandbox = Sandbox::new();
+    let (screen, _shown, _listener) = timed_out(&sandbox);
+    let clone = screen.clone();
+    assert!(clone.has_open_list());
+    assert!(matches!(
+        clone.option_list(&list(), None),
+        Err(WidgetError::ListStillOpen)
+    ));
+}
+
+#[test]
+fn wait_for_open_list_returns_its_answer_and_removes_its_files() {
+    let sandbox = Sandbox::new();
+    let (screen, shown, _listener) = timed_out(&sandbox);
+    fs::write(sandbox.selection(), "2").unwrap();
+    assert_eq!(screen.wait_for_open_list(None).unwrap(), Choice::Picked(2));
+    assert!(!screen.has_open_list());
+    assert!(!shown.json_path.parent().unwrap().exists());
+}
+
+#[test]
+fn wait_for_open_list_can_time_out_again() {
+    let sandbox = Sandbox::new();
+    let (screen, shown, _listener) = timed_out(&sandbox);
+    let choice = screen
+        .wait_for_open_list(Some(Duration::from_millis(150)))
+        .unwrap();
+    assert_eq!(choice, Choice::TimedOut);
+    assert!(screen.has_open_list());
+    assert!(shown.json_path.exists());
+    fs::write(sandbox.selection(), "EXIT").unwrap();
+    assert_eq!(screen.wait_for_open_list(None).unwrap(), Choice::BackedOut);
+}
+
+#[test]
+fn a_new_list_can_follow_once_the_old_one_is_answered() {
+    let sandbox = Sandbox::new();
+    let (screen, _shown, listener) = timed_out(&sandbox);
+    fs::write(sandbox.selection(), "0").unwrap();
+    screen.wait_for_open_list(None).unwrap();
+    let pyui = pyui(listener, sandbox.selection(), Some("1"));
+    assert_eq!(
+        screen.option_list(&list(), None).unwrap(),
+        Choice::Picked(1)
+    );
+    pyui.join().unwrap();
+}
+
+#[test]
+fn wait_for_open_list_without_a_list_is_an_error() {
+    let sandbox = Sandbox::new();
+    let (port, _listener) = common::bind_free_port();
+    let error = screen(port, &sandbox).wait_for_open_list(None).unwrap_err();
+    assert!(matches!(error, WidgetError::NoOpenList), "{error}");
+}
+
+struct NoButtons;
+
+impl KeySource for NoButtons {
+    fn next_press(&mut self, _: Option<Duration>) -> Result<Option<KeyPress>, InputError> {
+        Ok(None)
+    }
+}
+
+#[test]
+fn widgets_that_read_buttons_are_refused_while_a_list_is_open() {
+    let sandbox = Sandbox::new();
+    let (screen, _shown, listener) = timed_out(&sandbox);
+    let mut prompt = Prompt::new(
+        NoButtons,
+        KeySet::parse_list("1 305"),
+        KeySet::parse_list("1 304"),
+        None,
+    )
+    .unwrap();
+    let paged = PagedText::new("text").show(&screen, &mut prompt);
+    assert!(matches!(paged, Err(WidgetError::ListStillOpen)));
+    let picker = NumberPicker::new("n", 0..=9)
+        .unwrap()
+        .show(&screen, &mut prompt);
+    assert!(matches!(picker, Err(WidgetError::ListStillOpen)));
+    assert!(listener.accept().is_err(), "a widget drew something");
 }
 
 #[test]

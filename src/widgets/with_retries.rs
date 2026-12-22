@@ -2,10 +2,11 @@ use crate::TransportError;
 
 const ATTEMPTS: usize = 3;
 
-/// Sends one screen of a widget, trying again when `PyUI` is too busy to take
-/// it: a widget whose screen was dropped would show one thing and return
-/// another.
-pub(crate) fn redraw(
+/// Sends a command, trying again when `PyUI` is too busy to take it. A widget
+/// whose screen was dropped would show one thing and return another, and an
+/// option list that never arrived would be waited for in vain. A send that
+/// timed out never reaches `PyUI` later, so trying again cannot show it twice.
+pub(crate) fn with_retries(
     mut send: impl FnMut() -> Result<(), TransportError>,
 ) -> Result<(), TransportError> {
     let mut attempt = 1;
@@ -24,7 +25,7 @@ mod tests {
     #[test]
     fn retries_a_timed_out_send() {
         let mut calls = 0;
-        redraw(|| {
+        with_retries(|| {
             calls += 1;
             if calls < 3 {
                 Err(TransportError::TimedOut)
@@ -39,7 +40,7 @@ mod tests {
     #[test]
     fn gives_up_after_three_attempts() {
         let mut calls = 0;
-        let result = redraw(|| {
+        let result = with_retries(|| {
             calls += 1;
             Err(TransportError::TimedOut)
         });
@@ -50,7 +51,7 @@ mod tests {
     #[test]
     fn other_errors_are_not_retried() {
         let mut calls = 0;
-        let result = redraw(|| {
+        let result = with_retries(|| {
             calls += 1;
             Err(TransportError::NoListener { port: 1 })
         });

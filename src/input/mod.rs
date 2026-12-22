@@ -1,6 +1,7 @@
 mod button;
 mod button_set;
 mod confirmation;
+mod directions;
 #[cfg(target_os = "linux")]
 mod event_device;
 mod input_error;
@@ -17,6 +18,7 @@ mod start_key;
 pub use button::Button;
 pub use button_set::ButtonSet;
 pub use confirmation::Confirmation;
+pub use directions::Directions;
 #[cfg(target_os = "linux")]
 pub use event_device::EventDevice;
 pub use input_error::InputError;

@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let screen = env.screen();
     let mut prompt = env.prompt()?;
 
-    let picker = NumberPicker::new("How many players?", 1..=4);
+    let picker = NumberPicker::new("How many players?", 1..=4)?;
     let answer = match picker.show(&screen, &mut prompt)? {
         Some(players) => format!("{players} players"),
         None => "Cancelled".to_owned(),

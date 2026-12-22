@@ -55,13 +55,15 @@ mod pyui;
 pub use awake::KeepAwake;
 pub use environment::{EnvironmentError, SpruceEnvironment};
 pub use input::{
-    Button, ButtonSet, Confirmation, InputError, InputEvent, KeyCode, KeyPress, KeyRole, KeySet,
-    KeySource, Prompt,
+    Button, ButtonSet, Confirmation, Directions, InputError, InputEvent, KeyCode, KeyPress,
+    KeyRole, KeySet, KeySource, Prompt,
 };
 
 #[cfg(target_os = "linux")]
 pub use input::EventDevice;
-pub use widgets::{Choice, NumberPicker, OptionItem, OptionList, OptionListError, PagedText};
+pub use widgets::{
+    Choice, EmptyRangeError, NumberPicker, OptionItem, OptionList, OptionListError, PagedText,
+};
 pub use wire::Command;
 
 #[cfg(target_os = "linux")]

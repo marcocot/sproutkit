@@ -19,8 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ])?;
     let answer = match screen.option_list(&list, None)? {
         Choice::Picked(index) => format!("You picked {}", fruit[index]),
-        Choice::BackedOut => "You backed out".to_owned(),
-        Choice::TimedOut => "Timed out".to_owned(),
+        _ => "You backed out".to_owned(),
     };
 
     screen.message(&format!("{answer}\nPress A to exit"))?;

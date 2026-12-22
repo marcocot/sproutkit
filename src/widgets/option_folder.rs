@@ -35,11 +35,6 @@ impl OptionFolder {
     pub(crate) fn json_path(&self) -> PathBuf {
         self.path.join(JSON_NAME)
     }
-
-    /// Leaves the folder in place, for a list `PyUI` still shows.
-    pub(crate) fn keep(self) {
-        std::mem::forget(self);
-    }
 }
 
 impl Drop for OptionFolder {
@@ -83,15 +78,6 @@ mod tests {
         assert_eq!(fs::read_to_string(&json).unwrap(), r#"{"a":"0"}"#);
         drop(folder);
         assert!(!json.parent().unwrap().exists());
-    }
-
-    #[test]
-    fn keep_leaves_the_folder() {
-        let folder = OptionFolder::create(&OptionList::new(["a"]).unwrap()).unwrap();
-        let dir = folder.path.clone();
-        folder.keep();
-        assert!(dir.exists());
-        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -3,7 +3,9 @@ use std::io::Read;
 use std::os::unix::net::UnixListener;
 use std::time::Duration;
 
-use crate::{ButtonSet, InputError, InputEvent, KeyCode, KeyPress, KeySet, KeySource, Prompt};
+use crate::{
+    ButtonSet, Directions, InputError, InputEvent, KeyCode, KeyPress, KeySet, KeySource, Prompt,
+};
 
 pub(crate) const A: u16 = 305;
 pub(crate) const B: u16 = 304;
@@ -35,12 +37,12 @@ pub(crate) const RIGHT: InputEvent = InputEvent::new(3, 16, 1);
 
 /// A prompt with A, B and a hat d-pad.
 pub(crate) fn pad(events: Vec<InputEvent>) -> Prompt<ScriptedPad> {
-    without_directions(events).with_directions(
-        ButtonSet::parse_list("3 17 -1"),
-        ButtonSet::parse_list("3 17 1"),
-        ButtonSet::parse_list("3 16 -1"),
-        ButtonSet::parse_list("3 16 1"),
-    )
+    without_directions(events).with_directions(Directions {
+        up: ButtonSet::parse_list("3 17 -1"),
+        down: ButtonSet::parse_list("3 17 1"),
+        left: ButtonSet::parse_list("3 16 -1"),
+        right: ButtonSet::parse_list("3 16 1"),
+    })
 }
 
 /// A prompt with only A and B.

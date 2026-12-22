@@ -10,8 +10,8 @@ use std::thread::{self, sleep};
 use std::time::Duration;
 
 use sproutkit::{
-    ButtonSet, Confirmation, EventDevice, InputEvent, KeyCode, KeyPress, KeyRole, KeySet,
-    KeySource, Prompt,
+    ButtonSet, Confirmation, Directions, EventDevice, InputEvent, KeyCode, KeyPress, KeyRole,
+    KeySet, KeySource, Prompt,
 };
 
 const RECORD_SIZE: usize = 2 * size_of::<usize>() + 8;
@@ -137,12 +137,12 @@ fn a_hat_press_is_a_direction() {
         None,
     )
     .unwrap()
-    .with_directions(
-        ButtonSet::parse_list("3 17 -1"),
-        ButtonSet::parse_list("3 17 1"),
-        ButtonSet::parse_list("3 16 -1"),
-        ButtonSet::parse_list("3 16 1"),
-    );
+    .with_directions(Directions {
+        up: ButtonSet::parse_list("3 17 -1"),
+        down: ButtonSet::parse_list("3 17 1"),
+        left: ButtonSet::parse_list("3 16 -1"),
+        right: ButtonSet::parse_list("3 16 1"),
+    });
     let answer = thread::spawn(move || prompt.next_button(Some(Duration::from_secs(5))));
     sleep(Duration::from_millis(200));
     pipe.axis(HAT_X, 0);

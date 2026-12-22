@@ -2,16 +2,19 @@ use std::fmt;
 use std::time::{Duration, Instant};
 
 use super::start_key::StartKey;
-use super::{ButtonSet, Confirmation, InputError, InputEvent, KeyCode, KeyRole, KeySet, KeySource};
+use super::{
+    Confirmation, Directions, InputError, InputEvent, KeyCode, KeyRole, KeySet, KeySource,
+};
 
 const PRESSED: i32 = 1;
 
 /// Waits for the player to answer a question with the device's buttons.
 ///
 /// Each call to [`Prompt::confirm`], [`Prompt::acknowledge`] or
-/// [`Prompt::next_button`] first drops the key events already waiting, the way spruce's own `confirm` starts a fresh
-/// `getevent`. Only a press made after the call starts answers it, so a press
-/// made while the app was busy cannot answer the next question.
+/// [`Prompt::next_button`] first drops the events already waiting, the way
+/// spruce's own `confirm` starts a fresh `getevent`. Only a press made after
+/// the call starts answers it, so a press made while the app was busy cannot
+/// answer the next question.
 ///
 /// ```no_run
 /// # #[cfg(target_os = "linux")]
@@ -36,10 +39,7 @@ pub struct Prompt<S> {
     source: S,
     confirm: KeySet,
     cancel: KeySet,
-    up: ButtonSet,
-    down: ButtonSet,
-    left: ButtonSet,
-    right: ButtonSet,
+    directions: Directions,
     start: Option<StartKey>,
 }
 
@@ -49,10 +49,7 @@ impl<S> fmt::Debug for Prompt<S> {
             .debug_struct("Prompt")
             .field("confirm", &self.confirm)
             .field("cancel", &self.cancel)
-            .field("up", &self.up)
-            .field("down", &self.down)
-            .field("left", &self.left)
-            .field("right", &self.right)
+            .field("directions", &self.directions)
             .field("start", &self.start)
             .finish_non_exhaustive()
     }
@@ -86,10 +83,7 @@ impl<S: KeySource> Prompt<S> {
             source,
             confirm,
             cancel,
-            up: ButtonSet::default(),
-            down: ButtonSet::default(),
-            left: ButtonSet::default(),
-            right: ButtonSet::default(),
+            directions: Directions::default(),
             start: start.map(StartKey::new),
         })
     }
@@ -99,17 +93,8 @@ impl<S: KeySource> Prompt<S> {
     /// A prompt made by [`Prompt::new`] has no d-pad. An empty set leaves its
     /// direction without a button, which [`Prompt::has_keys`] tells.
     #[must_use]
-    pub fn with_directions(
-        mut self,
-        up: ButtonSet,
-        down: ButtonSet,
-        left: ButtonSet,
-        right: ButtonSet,
-    ) -> Self {
-        self.up = up;
-        self.down = down;
-        self.left = left;
-        self.right = right;
+    pub fn with_directions(mut self, directions: Directions) -> Self {
+        self.directions = directions;
         self
     }
 
@@ -120,10 +105,10 @@ impl<S: KeySource> Prompt<S> {
         match role {
             KeyRole::Confirm => !self.confirm.is_empty(),
             KeyRole::Cancel => !self.cancel.is_empty(),
-            KeyRole::Up => !self.up.is_empty(),
-            KeyRole::Down => !self.down.is_empty(),
-            KeyRole::Left => !self.left.is_empty(),
-            KeyRole::Right => !self.right.is_empty(),
+            KeyRole::Up => !self.directions.up.is_empty(),
+            KeyRole::Down => !self.directions.down.is_empty(),
+            KeyRole::Left => !self.directions.left.is_empty(),
+            KeyRole::Right => !self.directions.right.is_empty(),
         }
     }
 
@@ -234,10 +219,10 @@ impl<S: KeySource> Prompt<S> {
             }
         }
         [
-            (KeyRole::Up, &self.up),
-            (KeyRole::Down, &self.down),
-            (KeyRole::Left, &self.left),
-            (KeyRole::Right, &self.right),
+            (KeyRole::Up, &self.directions.up),
+            (KeyRole::Down, &self.directions.down),
+            (KeyRole::Left, &self.directions.left),
+            (KeyRole::Right, &self.directions.right),
         ]
         .into_iter()
         .find_map(|(role, buttons)| buttons.is_pressed_by(event).then_some(role))
@@ -270,7 +255,7 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
-    use crate::KeyPress;
+    use crate::{ButtonSet, KeyPress};
 
     const A: u16 = 305;
     const B: u16 = 304;
@@ -466,10 +451,7 @@ mod tests {
             source: NotDebug,
             confirm: keys(A),
             cancel: keys(B),
-            up: ButtonSet::default(),
-            down: ButtonSet::default(),
-            left: ButtonSet::default(),
-            right: ButtonSet::default(),
+            directions: Directions::default(),
             start: None,
         };
         let shown = format!("{prompt:?}");
@@ -561,12 +543,12 @@ mod tests {
             Some(KeyCode::new(START)),
         )
         .unwrap()
-        .with_directions(
-            ButtonSet::parse_list("3 17 -1"),
-            ButtonSet::parse_list("3 17 1"),
-            ButtonSet::parse_list("3 16 -1"),
-            ButtonSet::parse_list("3 16 1;1 307"),
-        )
+        .with_directions(Directions {
+            up: ButtonSet::parse_list("3 17 -1"),
+            down: ButtonSet::parse_list("3 17 1"),
+            left: ButtonSet::parse_list("3 16 -1"),
+            right: ButtonSet::parse_list("3 16 1;1 307"),
+        })
     }
 
     fn axis(code: u16, value: i32) -> InputEvent {
