@@ -162,9 +162,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: sudo apt-get update && sudo apt-get install -y busybox-static
       - run: tests/contract/fetch-spruce.sh v4.7.0
-      - name: Verify the listener matches the recorded hash
+      - name: Verify the PyUI files match the recorded hashes
         working-directory: target/spruce/v4.7.0
-        run: sha256sum -c ../../../tests/contract/listener.sha256
+        run: sha256sum -c ../../../tests/contract/spruce.sha256
       - name: Run the contract tests
         env:
           SPROUTKIT_SPRUCE_HELPERS: target/spruce/v4.7.0/helperFunctions.sh

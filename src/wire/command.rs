@@ -57,6 +57,16 @@ pub enum Command {
     },
     /// Closes the screen `PyUI` is showing for this app.
     ExitApp,
+    /// Shows `PyUI`'s own list of options, read from a JSON file.
+    ///
+    /// `PyUI` stops taking commands until the player picks an option or backs
+    /// out, and writes the result to its `selection.txt`. Most apps want
+    /// [`Screen::option_list`](crate::Screen::option_list), which writes the
+    /// file and reads the result back.
+    OptionList {
+        /// The JSON file that describes the options.
+        path: PathBuf,
+    },
 }
 
 fn path_arg(path: &Path) -> String {
@@ -113,6 +123,7 @@ impl Command {
             }
             Self::RenderImage { path } => line("RENDER_IMAGE", &[path_arg(path)]),
             Self::ExitApp => line("EXIT_APP", &[]),
+            Self::OptionList { path } => line("OPTION_LIST", &[path_arg(path)]),
         }
     }
 }
@@ -253,6 +264,17 @@ mod tests {
         assert_eq!(
             command.to_line(),
             r#"{"cmd":"RENDER_IMAGE","args":["/x.png"]}"#
+        );
+    }
+
+    #[test]
+    fn option_list() {
+        let command = Command::OptionList {
+            path: PathBuf::from("/tmp/my list/options.json"),
+        };
+        assert_eq!(
+            command.to_line(),
+            r#"{"cmd":"OPTION_LIST","args":["/tmp/my list/options.json"]}"#
         );
     }
 
