@@ -32,7 +32,7 @@ SPROUTKIT_SPRUCE_HELPERS=target/spruce/v4.7.0/helperFunctions.sh \
   cargo test --test contract -- --include-ignored --nocapture
 ```
 
-The uinput suite drives the button code with a virtual gamepad. It needs write access to `/dev/uinput`, and read access to the event node udev creates for the pad, which is root-only by default. CI installs a udev rule for that; do the same locally (or run the tests with `sudo`):
+The uinput suite drives the button code with a virtual gamepad. The d-pad's hat axis is covered by `tests/event_device.rs`, which feeds the same records through a named pipe and needs no setup. It needs write access to `/dev/uinput`, and read access to the event node udev creates for the pad, which is root-only by default. CI installs a udev rule for that; do the same locally (or run the tests with `sudo`):
 
 ```sh
 sudo modprobe uinput && sudo chmod 666 /dev/uinput
@@ -56,9 +56,9 @@ Release pull requests opened by the workflow run no CI. Close and reopen the pul
 A change to the screens, the buttons or the launcher should be tried on a real handheld. Use Hello Sprout, the example app:
 
 1. Install `HelloSprout` as described in [`example-app/README.md`](example-app/README.md).
-2. Check each screen: the splash, the "Count to 20?" prompt, the progress bar and the final message.
-3. Press each button. A confirms, B cancels, and the app exits on A at the end.
-4. Remap A and B in the Button Remapper and repeat. The prompt should follow the new mapping.
+2. Check each screen: the list, the progress bar, the paged text, the number picker and the messages between them.
+3. Press each button. In the list the d-pad moves, A opens an entry and B leaves the app. The paged text and the number picker follow the d-pad, A and B as `example-app/README.md` describes.
+4. Remap A, B and the d-pad in the Button Remapper and repeat. The widgets should follow the new mapping.
 5. Set spruce's idle shutdown to its shortest value, and make the count last longer than that with `HELLO_SPROUT_STEP_MS` (see [`example-app/README.md`](example-app/README.md#test-the-idle-shutdown)). Leave the device alone during the count. It must not power off before the count finishes.
 
 Say in the pull request which device and spruce version you used.
