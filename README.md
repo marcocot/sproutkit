@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/crates/l/sproutkit)](#license)
 [![MSRV](https://img.shields.io/badge/rustc-1.85+-blue)](Cargo.toml)
 
-sproutkit lets a Rust program running on a spruceOS handheld use spruce's own screens. spruce draws its menus and dialogs with a Python UI called PyUI, which takes commands over a local socket. This crate sends those commands (messages, images with a caption, progress bars, counters), reads the buttons from the input device, and provides a guard that keeps the device awake during long work.
+sproutkit lets a Rust program running on a spruceOS handheld use spruce's own screens. spruce draws its menus and dialogs with a Python UI called PyUI, which takes commands over a local socket. This crate sends those commands (messages, images with a caption, progress bars, counters, PyUI's own option list), reads the buttons and the d-pad from the input device, and provides a guard that keeps the device awake during long work. On top of those it has three small widgets: an option list, a text read a page at a time, and a number picker.
 
 sproutkit is unofficial. It is not affiliated with or endorsed by the spruce team.
 
@@ -15,7 +15,7 @@ sproutkit is unofficial. It is not affiliated with or endorsed by the spruce tea
 
 It needs spruce 4.7.0 or newer. The launcher checks the version and shows a message on older releases instead of starting your app.
 
-0.1.0 was checked against spruce 4.7.0 (contract suite, and on a TrimUI Smart Pro S).
+0.1.0 was checked against spruce 4.7.0 (contract suite, and on a TrimUI Smart Pro S). The widgets and the d-pad pass the contract suite against spruce 4.7.0 but have not been run on a handheld yet.
 
 The TrimUI Smart Pro S is the only device it has been tested on. Other spruce devices are untested; the Miyoo A30 is built in CI but has not been run. The Miyoo Mini is not supported. Screens and buttons work on Linux only. The protocol types also build on macOS, so you can work on them there.
 
@@ -63,11 +63,64 @@ App/MyApp/
   my-app
 ```
 
-`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher also keeps the app's stderr in `<binary>.log` next to it, overwritten on every start. The launcher sets the message port, the input device and the confirm and cancel buttons. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
+`launch.sh` and `config.json` come from [`launcher/`](launcher/). Copy `launch.sh` and set `APP_BINARY` to the name of your binary; if you leave it empty it uses the folder name in lower case. The launcher also keeps the app's stderr in `<binary>.log` next to it, overwritten on every start. The launcher sets the message port, the input device, the confirm and cancel buttons and the d-pad. A `launch.sh` copied from 0.1.0 does not export the d-pad, so copy it again to use the number picker. For a full walk-through from a build to a running app, see [`example-app/README.md`](example-app/README.md). [`examples/`](examples/) has one small program per screen.
+
+## Widgets
+
+Each widget uses only screens spruce already has. The examples assume `screen` and `prompt` from the quick start.
+
+### Option list
+
+`Screen::option_list` shows PyUI's own list, the one spruce uses for its menus, and waits until the player picks an item or backs out with B. An item has a label and, if you like, a description shown while it is selected and an image.
+
+```rust,ignore
+use sproutkit::{Choice, OptionItem, OptionList};
+
+let list = OptionList::new([
+    OptionItem::new("Sync now").with_description("Download what changed"),
+    OptionItem::new("Settings").with_image("/mnt/SDCARD/App/MyApp/gear.png"),
+])?;
+match screen.option_list(&list, None)? {
+    Choice::Picked(0) => println!("sync"),
+    Choice::Picked(_) => println!("settings"),
+    Choice::BackedOut | Choice::TimedOut => println!("left the list"),
+}
+```
+
+PyUI reads the list from a JSON object keyed by label, so `OptionList::new` refuses an empty list, empty or repeated labels, labels with a `/` (PyUI would make a submenu of them) and the labels PyUI keeps for itself (`descriptions`, `icons`, `devices`, `min_cfw_version`). The answer comes back through `App/PyUI/selection.txt` on the card. While the list is up PyUI takes no other command, so if you pass a timeout and it runs out, the list stays on screen until the player answers it.
+
+### Paged text
+
+`PagedText` shows text that does not fit on one message. It wraps the text, splits it into pages and adds a `page 2/5` line. Right, down and A turn the page, left and up go back, and B closes it (so does A on the last page).
+
+```rust,ignore
+use sproutkit::PagedText;
+
+let notes = "A long release note that goes on for several screens ...";
+PagedText::new(notes).show(&screen, &mut prompt)?;
+```
+
+It assumes 40 characters a line and 8 lines a page. Those numbers are a guess, so change them with `with_columns` and `with_lines_per_page` if your text does not fit.
+
+### Number picker
+
+`NumberPicker` asks for a whole number in a range. It shows a title over `<  50  >`; left and down step down, right and up step up, A returns the number and B returns `None`.
+
+```rust,ignore
+use sproutkit::NumberPicker;
+
+let picker = NumberPicker::new("Games to keep", 10..=200).with_step(10).with_value(50);
+if let Some(count) = picker.show(&screen, &mut prompt)? {
+    println!("keeping {count} games");
+}
+```
+
+It needs a d-pad. Most devices report theirs as a hat axis (`3 16 -1` in spruce's settings); sproutkit reads both that and plain keys. On a device where the launcher found no d-pad, `show` returns an error before drawing anything. `Prompt::next_button` gives you the same buttons if you want to build something of your own.
 
 ## Not covered yet
 
-- Option lists, where the player picks from a menu and the app reads the choice back.
+- Submenus in option lists, and the icons PyUI can show next to an item.
+- Reading the buttons while the app does long work, for example to cancel a download.
 - LEDs and spruce settings.
 - A project template or command-line tool to create apps. You copy `example-app/` for now.
 - Drawing your own graphics. That is deliberate, since the point is to use spruce's UI.

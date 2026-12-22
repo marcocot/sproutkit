@@ -7,6 +7,10 @@
 //! device's buttons from the input device, and keeps the handheld awake during
 //! long work. Your app never opens a framebuffer or links a graphics library.
 //!
+//! Three widgets are built from those screens: [`OptionList`], shown with
+//! `Screen::option_list`, is `PyUI`'s own menu; [`PagedText`] shows long text a
+//! page at a time; [`NumberPicker`] asks for a number with the d-pad.
+//!
 //! This crate is unofficial and not affiliated with the spruce team. It
 //! supports spruce 4.7.0 and later and has been tested on the `TrimUI` Smart Pro
 //! S; other devices are untested and the Miyoo Mini is not supported. Screens
